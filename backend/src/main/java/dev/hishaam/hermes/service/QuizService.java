@@ -69,16 +69,15 @@ public class QuizService {
   @Transactional(readOnly = true)
   public List<QuizSummaryResponse> listQuizzes(Long userId) {
     return quizRepository.findByOwner(userId).stream()
-        .map(
-            quiz ->
-                new QuizSummaryResponse(
-                    quiz.getId(),
-                    quiz.getTitle(),
-                    quiz.getEvent().getId(),
-                    quiz.getEvent().getTitle(),
-                    quiz.getEvent().isDefaultEvent(),
-                    quiz.getQuestions().size(),
-                    quiz.getCreatedAt()))
+        .map(quiz ->
+            new QuizSummaryResponse(
+                quiz.getId(),
+                quiz.getTitle(),
+                quiz.getEvent().getId(),
+                quiz.getEvent().getTitle(),
+                quiz.getEvent().isDefaultEvent(),
+                quiz.getQuestions().size(),
+                quiz.getCreatedAt()))
         .toList();
   }
 
@@ -282,14 +281,13 @@ public class QuizService {
     var sessionIds = sessions.stream().map(QuizSession::getId).toList();
     var counts = participantRepository.countMapBySessionIds(sessionIds);
     return sessions.stream()
-        .map(
-            s ->
-                new QuizSessionListResponse(
-                    s.getId(),
-                    s.getStatus().name(),
-                    s.getStartedAt(),
-                    s.getEndedAt(),
-                    counts.getOrDefault(s.getId(), 0L)))
+        .map(s ->
+            new QuizSessionListResponse(
+                s.getId(),
+                s.getStatus().name(),
+                s.getStartedAt(),
+                s.getEndedAt(),
+                counts.getOrDefault(s.getId(), 0L)))
         .toList();
   }
 

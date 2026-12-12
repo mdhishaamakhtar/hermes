@@ -100,10 +100,9 @@ public class SessionEventPublisher {
       QuizSnapshot snapshot) {
     List<WsPayloads.SubQuestion> wsSubQuestions =
         subQuestions.stream()
-            .map(
-                q ->
-                    new WsPayloads.SubQuestion(
-                        q.id(), q.text(), q.questionType().name(), OptionInfo.of(q), q.votesOnly()))
+            .map(q ->
+                new WsPayloads.SubQuestion(
+                    q.id(), q.text(), q.questionType().name(), OptionInfo.of(q), q.votesOnly()))
             .toList();
 
     send(
@@ -191,10 +190,9 @@ public class SessionEventPublisher {
         WsTopics.sessionQuestion(sessionId),
         new WsPayloads.ParticipantLeaderboard(
             leaderboard.stream()
-                .map(
-                    e ->
-                        new WsPayloads.ParticipantLeaderboardEntry(
-                            e.participantId(), e.rank(), e.displayName(), e.score()))
+                .map(e ->
+                    new WsPayloads.ParticipantLeaderboardEntry(
+                        e.participantId(), e.rank(), e.displayName(), e.score()))
                 .toList(),
             leaderboard.size()));
   }

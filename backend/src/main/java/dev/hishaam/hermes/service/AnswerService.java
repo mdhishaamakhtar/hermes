@@ -67,13 +67,12 @@ public class AnswerService {
     ParticipantAnswer answer =
         answerRepository
             .findForUpdate(participantId, request.questionId())
-            .orElseGet(
-                () ->
-                    ParticipantAnswer.builder()
-                        .sessionId(sessionId)
-                        .participantId(participantId)
-                        .questionId(request.questionId())
-                        .build());
+            .orElseGet(() ->
+                ParticipantAnswer.builder()
+                    .sessionId(sessionId)
+                    .participantId(participantId)
+                    .questionId(request.questionId())
+                    .build());
 
     ensureAnswerMutable(answer);
 

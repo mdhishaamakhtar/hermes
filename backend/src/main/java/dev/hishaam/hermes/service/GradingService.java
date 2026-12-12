@@ -78,10 +78,9 @@ public class GradingService {
       scoresByQuestion.put(question.id(), scoresByParticipant(answers));
     }
 
-    questions.forEach(
-        question ->
-            eventPublisher.publishQuestionReviewed(
-                sessionId, question, scoresByQuestion.get(question.id())));
+    questions.forEach(question ->
+        eventPublisher.publishQuestionReviewed(
+            sessionId, question, scoresByQuestion.get(question.id())));
     eventPublisher.publishLeaderboard(sessionId);
   }
 

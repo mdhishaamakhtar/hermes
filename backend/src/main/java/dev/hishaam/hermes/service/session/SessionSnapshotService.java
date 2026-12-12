@@ -38,27 +38,25 @@ public class SessionSnapshotService {
   public QuizSnapshot buildSnapshot(Quiz quiz) {
     List<QuizSnapshot.QuestionSnapshot> questions =
         quiz.getQuestions().stream()
-            .map(
-                q -> {
-                  List<QuizSnapshot.OptionSnapshot> options =
-                      q.getOptions().stream()
-                          .map(
-                              o ->
-                                  new QuizSnapshot.OptionSnapshot(
-                                      o.getId(), o.getText(), o.getPointValue(), o.getOrderIndex()))
-                          .toList();
-                  return new QuizSnapshot.QuestionSnapshot(
-                      q.getId(),
-                      q.getText(),
-                      q.getQuestionType(),
-                      q.getOrderIndex(),
-                      q.getTimeLimitSeconds(),
-                      q.getPassage() != null ? q.getPassage().getId() : null,
-                      resolveEffectiveDisplayMode(quiz, q),
-                      options,
-                      null,
-                      q.isPoll());
-                })
+            .map(q -> {
+              List<QuizSnapshot.OptionSnapshot> options =
+                  q.getOptions().stream()
+                      .map(o ->
+                          new QuizSnapshot.OptionSnapshot(
+                              o.getId(), o.getText(), o.getPointValue(), o.getOrderIndex()))
+                      .toList();
+              return new QuizSnapshot.QuestionSnapshot(
+                  q.getId(),
+                  q.getText(),
+                  q.getQuestionType(),
+                  q.getOrderIndex(),
+                  q.getTimeLimitSeconds(),
+                  q.getPassage() != null ? q.getPassage().getId() : null,
+                  resolveEffectiveDisplayMode(quiz, q),
+                  options,
+                  null,
+                  q.isPoll());
+            })
             .toList();
     List<QuizSnapshot.PassageSnapshot> passages =
         quiz.getPassages().stream().map(this::toPassageSnapshot).toList();
@@ -88,11 +86,10 @@ public class SessionSnapshotService {
     stateStore.setSnapshotJson(sessionId, json);
     sessionRepository
         .findById(sessionId)
-        .ifPresent(
-            session -> {
-              session.setSnapshot(json);
-              sessionRepository.save(session);
-            });
+        .ifPresent(session -> {
+          session.setSnapshot(json);
+          sessionRepository.save(session);
+        });
   }
 
   /**

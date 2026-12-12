@@ -98,12 +98,11 @@ class ConcurrentHostControlsIntegrationTest extends BaseIntegrationTest {
       List<Future<Integer>> presses = new ArrayList<>();
       for (int i = 0; i < PRESSES; i++) {
         presses.add(
-            pool.submit(
-                () -> {
-                  ready.countDown();
-                  go.await();
-                  return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
-                }));
+            pool.submit(() -> {
+              ready.countDown();
+              go.await();
+              return http.send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+            }));
       }
       ready.await();
       go.countDown();

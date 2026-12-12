@@ -83,9 +83,8 @@ public class SessionScoringRedisRepository {
     redis
         .opsForHash()
         .entries(SessionRedisKeys.questionCountsKey(sessionId, questionId))
-        .forEach(
-            (optionId, count) ->
-                counts.put(Long.parseLong(optionId.toString()), Long.parseLong(count.toString())));
+        .forEach((optionId, count) ->
+            counts.put(Long.parseLong(optionId.toString()), Long.parseLong(count.toString())));
     Long answered =
         redis.opsForSet().size(SessionRedisKeys.questionAnsweredKey(sessionId, questionId));
     Long lockedIn =

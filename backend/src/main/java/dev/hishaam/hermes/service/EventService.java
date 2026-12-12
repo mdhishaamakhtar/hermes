@@ -53,17 +53,16 @@ public class EventService {
   public Event defaultEvent(Long userId) {
     return eventRepository
         .findFirstByUserIdAndDefaultEventTrueOrderByIdAsc(userId)
-        .orElseGet(
-            () ->
-                eventRepository.save(
-                    Event.builder()
-                        .user(
-                            userRepository
-                                .findById(userId)
-                                .orElseThrow(() -> AppException.notFound("User not found")))
-                        .title("My quizzes")
-                        .defaultEvent(true)
-                        .build()));
+        .orElseGet(() ->
+            eventRepository.save(
+                Event.builder()
+                    .user(
+                        userRepository
+                            .findById(userId)
+                            .orElseThrow(() -> AppException.notFound("User not found")))
+                    .title("My quizzes")
+                    .defaultEvent(true)
+                    .build()));
   }
 
   @Transactional

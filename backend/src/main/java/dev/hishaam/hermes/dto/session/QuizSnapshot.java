@@ -172,31 +172,29 @@ public record QuizSnapshot(
       Long questionId, Map<Long, Integer> newPointValues, OffsetDateTime correctedAt) {
     List<QuestionSnapshot> updatedQuestions =
         questions.stream()
-            .map(
-                q -> {
-                  if (!q.id().equals(questionId)) return q;
-                  List<OptionSnapshot> updatedOptions =
-                      q.options().stream()
-                          .map(
-                              o ->
-                                  new OptionSnapshot(
-                                      o.id(),
-                                      o.text(),
-                                      newPointValues.getOrDefault(o.id(), o.pointValue()),
-                                      o.orderIndex()))
-                          .toList();
-                  return new QuestionSnapshot(
-                      q.id(),
-                      q.text(),
-                      q.questionType(),
-                      q.orderIndex(),
-                      q.timeLimitSeconds(),
-                      q.passageId(),
-                      q.effectiveDisplayMode(),
-                      updatedOptions,
-                      correctedAt,
-                      q.poll());
-                })
+            .map(q -> {
+              if (!q.id().equals(questionId)) return q;
+              List<OptionSnapshot> updatedOptions =
+                  q.options().stream()
+                      .map(o ->
+                          new OptionSnapshot(
+                              o.id(),
+                              o.text(),
+                              newPointValues.getOrDefault(o.id(), o.pointValue()),
+                              o.orderIndex()))
+                      .toList();
+              return new QuestionSnapshot(
+                  q.id(),
+                  q.text(),
+                  q.questionType(),
+                  q.orderIndex(),
+                  q.timeLimitSeconds(),
+                  q.passageId(),
+                  q.effectiveDisplayMode(),
+                  updatedOptions,
+                  correctedAt,
+                  q.poll());
+            })
             .toList();
     return new QuizSnapshot(quizId, title, updatedQuestions, passages, speedScoring);
   }

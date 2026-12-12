@@ -68,27 +68,26 @@ public class SecurityConfig {
         .cors(cors -> cors.configurationSource(corsConfigurationSource()))
         .sessionManagement(
             session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-        .authorizeHttpRequests(
-            auth ->
-                auth.requestMatchers(
-                        // This list is the whole of the API's public surface: everything not
-                        // named here needs a valid organiser token, so controllers carry no
-                        // authorization annotations of their own.
-                        "/api/auth/register",
-                        "/api/auth/login",
-                        "/api/sessions/join",
-                        "/api/sessions/rejoin",
-                        "/api/sessions/*/my-results",
-                        "/api/sessions/*/answers",
-                        "/api/sessions/*/lock-in",
-                        "/ws-hermes/**",
-                        "/swagger-ui/**",
-                        "/swagger-ui.html",
-                        "/v3/api-docs/**",
-                        "/actuator/health")
-                    .permitAll()
-                    .anyRequest()
-                    .authenticated())
+        .authorizeHttpRequests(auth ->
+            auth.requestMatchers(
+                    // This list is the whole of the API's public surface: everything not
+                    // named here needs a valid organiser token, so controllers carry no
+                    // authorization annotations of their own.
+                    "/api/auth/register",
+                    "/api/auth/login",
+                    "/api/sessions/join",
+                    "/api/sessions/rejoin",
+                    "/api/sessions/*/my-results",
+                    "/api/sessions/*/answers",
+                    "/api/sessions/*/lock-in",
+                    "/ws-hermes/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/v3/api-docs/**",
+                    "/actuator/health")
+                .permitAll()
+                .anyRequest()
+                .authenticated())
         .exceptionHandling(handling -> handling.authenticationEntryPoint(unauthorizedEntryPoint()))
         .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
         .build();

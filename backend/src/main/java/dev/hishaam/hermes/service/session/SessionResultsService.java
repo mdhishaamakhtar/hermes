@@ -98,10 +98,9 @@ public class SessionResultsService {
     int correctCount =
         (int)
             answers.stream()
-                .filter(
-                    answer ->
-                        scoreCalculator.isCorrectSelection(
-                            answer, snapshot.findQuestion(answer.getQuestionId())))
+                .filter(answer ->
+                    scoreCalculator.isCorrectSelection(
+                        answer, snapshot.findQuestion(answer.getQuestionId())))
                 .count();
     int totalScore = answers.stream().mapToInt(ParticipantAnswer::getScore).sum();
 
@@ -117,40 +116,34 @@ public class SessionResultsService {
     List<MyResultsResponse.QuestionResult> questions =
         snapshot.questions().stream()
             .sorted(Comparator.comparingDouble(snapshot::globalSortKey))
-            .map(
-                q -> {
-                  ParticipantAnswer ans = answerMap.get(q.id());
-                  List<MyResultsResponse.OptionInfo> options =
-                      q.options().stream()
-                          .sorted(Comparator.comparingInt(QuizSnapshot.OptionSnapshot::orderIndex))
-                          .map(
-                              o ->
-                                  new MyResultsResponse.OptionInfo(
-                                      o.id(),
-                                      o.text(),
-                                      o.orderIndex(),
-                                      o.pointValue() > 0,
-                                      o.pointValue()))
-                          .toList();
-                  String passageText =
-                      q.passageId() != null ? snapshot.requirePassage(q.passageId()).text() : null;
-                  boolean isCorrect = scoreCalculator.isCorrectSelection(ans, q);
-                  int pointsEarned = ans != null ? ans.getScore() : 0;
-                  return new MyResultsResponse.QuestionResult(
-                      q.id(),
-                      q.text(),
-                      snapshot.questionPosition(q.id()),
-                      q.questionType().name(),
-                      q.passageId(),
-                      passageText,
-                      snapshot.wasAsked(q.id(), session.getOpenedQuestionCount()),
-                      selectedOptionIds(ans),
-                      q.correctOptionIds(),
-                      options,
-                      isCorrect,
-                      pointsEarned,
-                      q.votesOnly());
-                })
+            .map(q -> {
+              ParticipantAnswer ans = answerMap.get(q.id());
+              List<MyResultsResponse.OptionInfo> options =
+                  q.options().stream()
+                      .sorted(Comparator.comparingInt(QuizSnapshot.OptionSnapshot::orderIndex))
+                      .map(o ->
+                          new MyResultsResponse.OptionInfo(
+                              o.id(), o.text(), o.orderIndex(), o.pointValue() > 0, o.pointValue()))
+                      .toList();
+              String passageText =
+                  q.passageId() != null ? snapshot.requirePassage(q.passageId()).text() : null;
+              boolean isCorrect = scoreCalculator.isCorrectSelection(ans, q);
+              int pointsEarned = ans != null ? ans.getScore() : 0;
+              return new MyResultsResponse.QuestionResult(
+                  q.id(),
+                  q.text(),
+                  snapshot.questionPosition(q.id()),
+                  q.questionType().name(),
+                  q.passageId(),
+                  passageText,
+                  snapshot.wasAsked(q.id(), session.getOpenedQuestionCount()),
+                  selectedOptionIds(ans),
+                  q.correctOptionIds(),
+                  options,
+                  isCorrect,
+                  pointsEarned,
+                  q.votesOnly());
+            })
             .toList();
 
     return new MyResultsResponse(
@@ -181,50 +174,45 @@ public class SessionResultsService {
     List<SessionResultsResponse.QuestionResult> questionResults =
         snapshot.questions().stream()
             .sorted(Comparator.comparingDouble(snapshot::globalSortKey))
-            .map(
-                q -> {
-                  List<ParticipantAnswer> questionAnswers =
-                      allAnswers.stream().filter(a -> a.getQuestionId().equals(q.id())).toList();
-                  Map<Long, Long> optionCounts = new LinkedHashMap<>();
-                  q.options().forEach(o -> optionCounts.put(o.id(), 0L));
-                  questionAnswers.forEach(
-                      answer ->
-                          answer
-                              .getSelectedOptionIds()
-                              .forEach(optionId -> optionCounts.merge(optionId, 1L, Long::sum)));
+            .map(q -> {
+              List<ParticipantAnswer> questionAnswers =
+                  allAnswers.stream().filter(a -> a.getQuestionId().equals(q.id())).toList();
+              Map<Long, Long> optionCounts = new LinkedHashMap<>();
+              q.options().forEach(o -> optionCounts.put(o.id(), 0L));
+              questionAnswers.forEach(answer ->
+                  answer
+                      .getSelectedOptionIds()
+                      .forEach(optionId -> optionCounts.merge(optionId, 1L, Long::sum)));
 
-                  long totalAnswers =
-                      questionAnswers.stream()
-                          .filter(answer -> answer.getAnsweredAt() != null)
-                          .count();
-                  String passageText =
-                      q.passageId() != null ? snapshot.requirePassage(q.passageId()).text() : null;
+              long totalAnswers =
+                  questionAnswers.stream().filter(answer -> answer.getAnsweredAt() != null).count();
+              String passageText =
+                  q.passageId() != null ? snapshot.requirePassage(q.passageId()).text() : null;
 
-                  List<SessionResultsResponse.OptionInfo> options =
-                      q.options().stream()
-                          .map(
-                              o ->
-                                  new SessionResultsResponse.OptionInfo(
-                                      o.id(),
-                                      o.text(),
-                                      o.pointValue() > 0,
-                                      o.orderIndex(),
-                                      optionCounts.getOrDefault(o.id(), 0L),
-                                      o.pointValue()))
-                          .toList();
+              List<SessionResultsResponse.OptionInfo> options =
+                  q.options().stream()
+                      .map(o ->
+                          new SessionResultsResponse.OptionInfo(
+                              o.id(),
+                              o.text(),
+                              o.pointValue() > 0,
+                              o.orderIndex(),
+                              optionCounts.getOrDefault(o.id(), 0L),
+                              o.pointValue()))
+                      .toList();
 
-                  return new SessionResultsResponse.QuestionResult(
-                      q.id(),
-                      q.text(),
-                      snapshot.questionPosition(q.id()),
-                      q.timeLimitSeconds(),
-                      q.passageId(),
-                      passageText,
-                      snapshot.wasAsked(q.id(), session.getOpenedQuestionCount()),
-                      totalAnswers,
-                      options,
-                      q.votesOnly());
-                })
+              return new SessionResultsResponse.QuestionResult(
+                  q.id(),
+                  q.text(),
+                  snapshot.questionPosition(q.id()),
+                  q.timeLimitSeconds(),
+                  q.passageId(),
+                  passageText,
+                  snapshot.wasAsked(q.id(), session.getOpenedQuestionCount()),
+                  totalAnswers,
+                  options,
+                  q.votesOnly());
+            })
             .toList();
 
     return new SessionResultsResponse(
@@ -253,42 +241,37 @@ public class SessionResultsService {
         allAnswers.stream().collect(Collectors.groupingBy(ParticipantAnswer::getParticipantId));
 
     return participantRepository.findBySessionIdOrderByIdAsc(sessionId).stream()
-        .map(
-            participant -> {
-              List<ParticipantAnswer> answers =
-                  answersByPlayer.getOrDefault(participant.getId(), List.of()).stream()
-                      .sorted(
-                          Comparator.comparingDouble(
-                              answer ->
-                                  snapshot.globalSortKey(
-                                      snapshot.requireQuestion(answer.getQuestionId()))))
-                      .toList();
-              SessionResultsResponse.LeaderboardEntry entry = standing.get(participant.getId());
-              return new SessionResultsResponse.PlayerResult(
-                  participant.getId(),
-                  participant.getDisplayName(),
-                  entry != null ? entry.rank() : leaderboard.size(),
-                  entry != null ? entry.score() : 0,
-                  (int)
-                      answers.stream()
-                          .filter(
-                              answer ->
-                                  scoreCalculator.isCorrectSelection(
-                                      answer, snapshot.findQuestion(answer.getQuestionId())))
-                          .count(),
-                  (int) answers.stream().filter(answer -> answer.getAnsweredAt() != null).count(),
+        .map(participant -> {
+          List<ParticipantAnswer> answers =
+              answersByPlayer.getOrDefault(participant.getId(), List.of()).stream()
+                  .sorted(
+                      Comparator.comparingDouble(answer ->
+                          snapshot.globalSortKey(snapshot.requireQuestion(answer.getQuestionId()))))
+                  .toList();
+          SessionResultsResponse.LeaderboardEntry entry = standing.get(participant.getId());
+          return new SessionResultsResponse.PlayerResult(
+              participant.getId(),
+              participant.getDisplayName(),
+              entry != null ? entry.rank() : leaderboard.size(),
+              entry != null ? entry.score() : 0,
+              (int)
                   answers.stream()
-                      .map(
-                          answer ->
-                              new SessionResultsResponse.PlayerAnswer(
-                                  answer.getQuestionId(),
-                                  selectedOptionIds(answer),
-                                  answer.getScore(),
-                                  scoreCalculator.isCorrectSelection(
-                                      answer, snapshot.findQuestion(answer.getQuestionId())),
-                                  answer.getAnswerTimeMs()))
-                      .toList());
-            })
+                      .filter(answer ->
+                          scoreCalculator.isCorrectSelection(
+                              answer, snapshot.findQuestion(answer.getQuestionId())))
+                      .count(),
+              (int) answers.stream().filter(answer -> answer.getAnsweredAt() != null).count(),
+              answers.stream()
+                  .map(answer ->
+                      new SessionResultsResponse.PlayerAnswer(
+                          answer.getQuestionId(),
+                          selectedOptionIds(answer),
+                          answer.getScore(),
+                          scoreCalculator.isCorrectSelection(
+                              answer, snapshot.findQuestion(answer.getQuestionId())),
+                          answer.getAnswerTimeMs()))
+                  .toList());
+        })
         .sorted(Comparator.comparingInt(SessionResultsResponse.PlayerResult::rank))
         .toList();
   }
@@ -335,14 +318,13 @@ public class SessionResultsService {
 
     List<Map.Entry<String, Long>> totals =
         scores.entrySet().stream()
-            .map(
-                row ->
-                    Map.entry(
-                        row.getKey(),
-                        Arrays.stream(row.getValue())
-                            .filter(Objects::nonNull)
-                            .mapToLong(Long::longValue)
-                            .sum()))
+            .map(row ->
+                Map.entry(
+                    row.getKey(),
+                    Arrays.stream(row.getValue())
+                        .filter(Objects::nonNull)
+                        .mapToLong(Long::longValue)
+                        .sum()))
             .sorted(
                 Comparator.<Map.Entry<String, Long>>comparingLong(Map.Entry::getValue)
                     .reversed()

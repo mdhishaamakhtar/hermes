@@ -107,10 +107,8 @@ public class QuestionService {
   public QuestionResponse toResponse(Question question) {
     List<OptionResponse> options =
         question.getOptions().stream()
-            .map(
-                o ->
-                    new OptionResponse(
-                        o.getId(), o.getText(), o.getOrderIndex(), o.getPointValue()))
+            .map(o ->
+                new OptionResponse(o.getId(), o.getText(), o.getOrderIndex(), o.getPointValue()))
             .toList();
     String displayModeOverride =
         question.getDisplayModeOverride() != null ? question.getDisplayModeOverride().name() : null;

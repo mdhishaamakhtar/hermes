@@ -170,11 +170,10 @@ class ConcurrentAnswersIntegrationTest extends BaseIntegrationTest {
       List<Future<Integer>> pending = new ArrayList<>();
       for (Callable<Integer> task : tasks) {
         pending.add(
-            pool.submit(
-                () -> {
-                  startingGun.await();
-                  return task.call();
-                }));
+            pool.submit(() -> {
+              startingGun.await();
+              return task.call();
+            }));
       }
       startingGun.countDown();
       List<Integer> statuses = new ArrayList<>();

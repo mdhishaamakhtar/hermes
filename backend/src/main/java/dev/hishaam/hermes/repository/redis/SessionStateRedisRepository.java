@@ -54,46 +54,45 @@ public class SessionStateRedisRepository {
   /** Pipeline-initialises all keys for a newly created session. */
   public void initSessionKeys(Long sessionId, String joinCode, String snapshotJson) {
     Expiration ttl = Expiration.from(SessionRedisKeys.SESSION_TTL);
-    redis.executePipelined(
-        (RedisConnection conn) -> {
-          conn.stringCommands()
-              .set(
-                  SessionRedisKeys.statusKey(sessionId).getBytes(),
-                  SessionStatus.LOBBY.name().getBytes(),
-                  ttl,
-                  RedisStringCommands.SetOption.UPSERT);
-          conn.stringCommands()
-              .set(
-                  SessionRedisKeys.snapshotKey(sessionId).getBytes(),
-                  snapshotJson.getBytes(),
-                  ttl,
-                  RedisStringCommands.SetOption.UPSERT);
-          conn.stringCommands()
-              .set(
-                  SessionRedisKeys.currentQuestionKey(sessionId).getBytes(),
-                  "".getBytes(),
-                  ttl,
-                  RedisStringCommands.SetOption.UPSERT);
-          conn.stringCommands()
-              .set(
-                  SessionRedisKeys.participantCountKey(sessionId).getBytes(),
-                  "0".getBytes(),
-                  ttl,
-                  RedisStringCommands.SetOption.UPSERT);
-          conn.stringCommands()
-              .set(
-                  SessionRedisKeys.questionSequenceKey(sessionId).getBytes(),
-                  "0".getBytes(),
-                  ttl,
-                  RedisStringCommands.SetOption.UPSERT);
-          conn.stringCommands()
-              .set(
-                  SessionRedisKeys.joinCodeKey(joinCode).getBytes(),
-                  sessionId.toString().getBytes(),
-                  ttl,
-                  RedisStringCommands.SetOption.UPSERT);
-          return null;
-        });
+    redis.executePipelined((RedisConnection conn) -> {
+      conn.stringCommands()
+          .set(
+              SessionRedisKeys.statusKey(sessionId).getBytes(),
+              SessionStatus.LOBBY.name().getBytes(),
+              ttl,
+              RedisStringCommands.SetOption.UPSERT);
+      conn.stringCommands()
+          .set(
+              SessionRedisKeys.snapshotKey(sessionId).getBytes(),
+              snapshotJson.getBytes(),
+              ttl,
+              RedisStringCommands.SetOption.UPSERT);
+      conn.stringCommands()
+          .set(
+              SessionRedisKeys.currentQuestionKey(sessionId).getBytes(),
+              "".getBytes(),
+              ttl,
+              RedisStringCommands.SetOption.UPSERT);
+      conn.stringCommands()
+          .set(
+              SessionRedisKeys.participantCountKey(sessionId).getBytes(),
+              "0".getBytes(),
+              ttl,
+              RedisStringCommands.SetOption.UPSERT);
+      conn.stringCommands()
+          .set(
+              SessionRedisKeys.questionSequenceKey(sessionId).getBytes(),
+              "0".getBytes(),
+              ttl,
+              RedisStringCommands.SetOption.UPSERT);
+      conn.stringCommands()
+          .set(
+              SessionRedisKeys.joinCodeKey(joinCode).getBytes(),
+              sessionId.toString().getBytes(),
+              ttl,
+              RedisStringCommands.SetOption.UPSERT);
+      return null;
+    });
   }
 
   /**

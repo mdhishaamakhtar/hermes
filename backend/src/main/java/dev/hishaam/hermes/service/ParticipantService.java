@@ -223,16 +223,11 @@ public class ParticipantService {
     for (QuizSnapshot.QuestionSnapshot question : onScreen) {
       answerRepository
           .findByParticipantIdAndQuestionId(participantId, question.id())
-          .ifPresent(
-              answer -> {
-                scoringStore.moveSelection(
-                    sessionId,
-                    question.id(),
-                    participantId,
-                    answer.getSelectedOptionIds(),
-                    Set.of());
-                scoringStore.unmarkLockedIn(sessionId, question.id(), participantId);
-              });
+          .ifPresent(answer -> {
+            scoringStore.moveSelection(
+                sessionId, question.id(), participantId, answer.getSelectedOptionIds(), Set.of());
+            scoringStore.unmarkLockedIn(sessionId, question.id(), participantId);
+          });
     }
 
     answerRepository.deleteByParticipantId(participantId);

@@ -337,12 +337,11 @@ public abstract class BaseIntegrationTest {
     client.setMessageConverter(new JacksonJsonMessageConverter());
     client.setTaskScheduler(
         new ConcurrentTaskScheduler(
-            Executors.newSingleThreadScheduledExecutor(
-                task -> {
-                  Thread thread = new Thread(task, "stomp-test-receipts");
-                  thread.setDaemon(true);
-                  return thread;
-                })));
+            Executors.newSingleThreadScheduledExecutor(task -> {
+              Thread thread = new Thread(task, "stomp-test-receipts");
+              thread.setDaemon(true);
+              return thread;
+            })));
     return client;
   }
 

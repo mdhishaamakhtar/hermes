@@ -315,23 +315,20 @@ public class SessionEngine {
         target.questionIds().stream().mapToInt(snapshot::questionPosition).max().orElse(0);
     sessionRepository
         .findById(sessionId)
-        .ifPresent(
-            s -> {
-              s.setOpenedQuestionCount(
-                  Math.max(
-                      furthest,
-                      s.getOpenedQuestionCount() != null ? s.getOpenedQuestionCount() : 0));
-              sessionRepository.save(s);
-            });
+        .ifPresent(s -> {
+          s.setOpenedQuestionCount(
+              Math.max(
+                  furthest, s.getOpenedQuestionCount() != null ? s.getOpenedQuestionCount() : 0));
+          sessionRepository.save(s);
+        });
   }
 
   private void updateDbCurrentQuestion(Long sessionId, QuizSnapshot.QuestionSnapshot question) {
     sessionRepository
         .findById(sessionId)
-        .ifPresent(
-            s -> {
-              s.setCurrentQuestionId(question.id());
-              sessionRepository.save(s);
-            });
+        .ifPresent(s -> {
+          s.setCurrentQuestionId(question.id());
+          sessionRepository.save(s);
+        });
   }
 }

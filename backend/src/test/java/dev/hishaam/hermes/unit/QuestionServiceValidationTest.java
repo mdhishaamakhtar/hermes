@@ -104,16 +104,15 @@ class QuestionServiceValidationTest {
   /** Verifies that fewer than two options always produces a {@code BAD_REQUEST}. */
   @Test
   void rejectsWhenFewerThanTwoOptions() {
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("Only", 0, 5)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("Only", 0, 5)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("at least 2 options");
   }
@@ -121,16 +120,15 @@ class QuestionServiceValidationTest {
   /** Verifies that blank or whitespace-only option text is rejected. */
   @Test
   void rejectsBlankOptionText() {
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("  ", 0, 5), new OptionRequest("Valid", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("  ", 0, 5), new OptionRequest("Valid", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("Option text is required");
   }
@@ -138,29 +136,27 @@ class QuestionServiceValidationTest {
   /** Verifies that {@code SINGLE_SELECT} questions must have exactly one positive option. */
   @Test
   void singleSelectRequiresExactlyOnePositiveOption() {
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 3)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 3)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("exactly one option with pointValue > 0");
 
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 0), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 0), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("exactly one option with pointValue > 0");
   }
@@ -168,16 +164,15 @@ class QuestionServiceValidationTest {
   /** Verifies that {@code MULTI_SELECT} questions must have at least one positive option. */
   @Test
   void multiSelectRequiresAtLeastOnePositiveOption() {
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.MULTI_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 0), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.MULTI_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 0), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("at least one option with pointValue > 0");
   }
@@ -185,16 +180,15 @@ class QuestionServiceValidationTest {
   /** Verifies that duplicate order-index values within a single question are rejected. */
   @Test
   void rejectsDuplicateOptionOrderIndexes() {
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 0, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 0, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("orderIndex values must be unique within the question");
   }
@@ -202,16 +196,15 @@ class QuestionServiceValidationTest {
   /** Verifies that standalone questions must define a positive timeLimitSeconds. */
   @Test
   void standaloneQuestionRequiresPositiveTimeLimit() {
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.SINGLE_SELECT,
-                    0,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.SINGLE_SELECT,
+                0,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("positive timeLimitSeconds");
   }
@@ -223,16 +216,15 @@ class QuestionServiceValidationTest {
   void rejectsQuizLevelOrderIndexClashWithStandaloneQuestion() {
     Quiz quiz = quizWithQuestion(5, 42L);
 
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    quiz,
-                    null,
-                    5,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                quiz,
+                null,
+                5,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("orderIndex must be unique within the quiz");
   }
@@ -242,16 +234,15 @@ class QuestionServiceValidationTest {
   void rejectsQuizLevelOrderIndexClashWithPassage() {
     Quiz quiz = quizWithPassage(5);
 
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    quiz,
-                    null,
-                    5,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                quiz,
+                null,
+                5,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("orderIndex must be unique within the quiz");
   }
@@ -261,16 +252,15 @@ class QuestionServiceValidationTest {
   void allowsSameOrderIndexWhenUpdatingOwnQuestion() {
     Quiz quiz = quizWithQuestion(5, 42L);
 
-    assertThatCode(
-            () ->
-                invokeValidate(
-                    quiz,
-                    null,
-                    5,
-                    QuestionType.SINGLE_SELECT,
-                    30,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    42L))
+    assertThatCode(() ->
+            invokeValidate(
+                quiz,
+                null,
+                5,
+                QuestionType.SINGLE_SELECT,
+                30,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                42L))
         .doesNotThrowAnyException();
   }
 
@@ -282,16 +272,15 @@ class QuestionServiceValidationTest {
   void perSubQuestionPassageRequiresPositiveTimeLimit() {
     Passage passage = passageWithSubQuestion(1, null);
 
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    null,
-                    passage,
-                    2,
-                    QuestionType.MULTI_SELECT,
-                    0,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                null,
+                passage,
+                2,
+                QuestionType.MULTI_SELECT,
+                0,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining(
             "PER_SUB_QUESTION passage sub-questions must define a positive timeLimitSeconds");
@@ -302,16 +291,15 @@ class QuestionServiceValidationTest {
   void rejectsPassageLevelOrderIndexClash() {
     Passage passage = passageWithSubQuestion(3, 99L);
 
-    assertThatThrownBy(
-            () ->
-                invokeValidate(
-                    null,
-                    passage,
-                    3,
-                    QuestionType.MULTI_SELECT,
-                    10,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatThrownBy(() ->
+            invokeValidate(
+                null,
+                passage,
+                3,
+                QuestionType.MULTI_SELECT,
+                10,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                null))
         .isInstanceOf(AppException.class)
         .hasMessageContaining("orderIndex must be unique within the passage");
   }
@@ -319,19 +307,18 @@ class QuestionServiceValidationTest {
   /** Verifies that a valid standalone question passes all validation checks. */
   @Test
   void acceptsValidStandaloneQuestion() {
-    assertThatCode(
-            () ->
-                invokeValidate(
-                    Quiz.builder().id(1L).title("Q").build(),
-                    null,
-                    1,
-                    QuestionType.MULTI_SELECT,
-                    30,
-                    List.of(
-                        new OptionRequest("A", 0, 5),
-                        new OptionRequest("B", 1, 0),
-                        new OptionRequest("C", 2, 3)),
-                    null))
+    assertThatCode(() ->
+            invokeValidate(
+                Quiz.builder().id(1L).title("Q").build(),
+                null,
+                1,
+                QuestionType.MULTI_SELECT,
+                30,
+                List.of(
+                    new OptionRequest("A", 0, 5),
+                    new OptionRequest("B", 1, 0),
+                    new OptionRequest("C", 2, 3)),
+                null))
         .doesNotThrowAnyException();
   }
 
@@ -340,16 +327,15 @@ class QuestionServiceValidationTest {
   void acceptsValidPassageSubQuestion() {
     Passage passage = passageWithSubQuestion(1, null);
 
-    assertThatCode(
-            () ->
-                invokeValidate(
-                    null,
-                    passage,
-                    2,
-                    QuestionType.MULTI_SELECT,
-                    10,
-                    List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
-                    null))
+    assertThatCode(() ->
+            invokeValidate(
+                null,
+                passage,
+                2,
+                QuestionType.MULTI_SELECT,
+                10,
+                List.of(new OptionRequest("A", 0, 5), new OptionRequest("B", 1, 0)),
+                null))
         .doesNotThrowAnyException();
   }
 }

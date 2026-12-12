@@ -153,11 +153,10 @@ class SessionEventPublisherTest {
         List.of(new SessionResultsResponse.LeaderboardEntry(1, 7L, "Lin", 10));
     when(leaderboardService.standings(SESSION_ID)).thenReturn(standings);
 
-    transaction.executeWithoutResult(
-        status -> {
-          publisher.publishSessionEnd(SESSION_ID);
-          verifyNoInteractions(messaging);
-        });
+    transaction.executeWithoutResult(status -> {
+      publisher.publishSessionEnd(SESSION_ID);
+      verifyNoInteractions(messaging);
+    });
 
     verify(messaging)
         .convertAndSend(
@@ -204,11 +203,10 @@ class SessionEventPublisherTest {
   /** A rolled-back end never happened, so participants must not be told the session is over. */
   @Test
   void sessionEndIsDroppedWhenTheTransactionRollsBack() {
-    transaction.executeWithoutResult(
-        status -> {
-          publisher.publishSessionEnd(SESSION_ID);
-          status.setRollbackOnly();
-        });
+    transaction.executeWithoutResult(status -> {
+      publisher.publishSessionEnd(SESSION_ID);
+      status.setRollbackOnly();
+    });
 
     verifyNoInteractions(messaging);
   }
