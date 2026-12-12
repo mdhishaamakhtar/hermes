@@ -37,10 +37,10 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -61,7 +61,8 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
     JsonNode stats = reviewing.path("questionStatsById").path(String.valueOf(questionId));
     assertThat(stats.path("totalAnswered").asLong()).isEqualTo(1);
     assertThat(stats.path("reviewed").asBoolean()).isTrue();
-    assertThat(reviewing.path("leaderboard").get(0).path("displayName").asText()).isEqualTo("Ada");
+    assertThat(reviewing.path("leaderboard").get(0).path("displayName").asString())
+        .isEqualTo("Ada");
     assertThat(reviewing.path("leaderboard").get(0).path("score").asLong()).isEqualTo(10);
 
     JsonNode lateAnswer =
@@ -76,7 +77,7 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
                 "selectedOptionIds",
                 List.of(correctOptionId)),
             409);
-    assertThat(lateAnswer.path("error").path("message").asText())
+    assertThat(lateAnswer.path("error").path("message").asString())
         .isEqualTo("Question is not currently accepting answers");
   }
 
@@ -109,8 +110,8 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
 
     JsonNode sync =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(sync.path("status").asText()).isEqualTo("ACTIVE");
-    assertThat(sync.path("questionLifecycle").asText()).isEqualTo("TIMED");
+    assertThat(sync.path("status").asString()).isEqualTo("ACTIVE");
+    assertThat(sync.path("questionLifecycle").asString()).isEqualTo("TIMED");
     assertThat(sync.path("currentQuestion").path("id").asLong()).isEqualTo(q2Id);
   }
 
@@ -120,7 +121,7 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
     JsonNode sync = null;
     while (System.nanoTime() < deadline) {
       sync = getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-      if (expected.equals(sync.path("questionLifecycle").asText())) {
+      if (expected.equals(sync.path("questionLifecycle").asString())) {
         return sync;
       }
       Thread.sleep(250);

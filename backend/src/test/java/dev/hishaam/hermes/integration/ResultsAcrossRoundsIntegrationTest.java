@@ -39,7 +39,7 @@ class ResultsAcrossRoundsIntegrationTest extends BaseIntegrationTest {
     JsonNode results =
         getJson("/api/sessions/" + sessionOne + "/results", organiser, 200).path("data");
     JsonNode ada = results.path("players").get(0);
-    assertThat(ada.path("displayName").asText()).isEqualTo("Ada");
+    assertThat(ada.path("displayName").asString()).isEqualTo("Ada");
     assertThat(ada.path("rank").asInt()).isEqualTo(1);
     assertThat(ada.path("score").asLong()).isEqualTo(10);
     assertThat(ada.path("correctCount").asInt()).isEqualTo(1);
@@ -49,12 +49,12 @@ class ResultsAcrossRoundsIntegrationTest extends BaseIntegrationTest {
     JsonNode standings =
         getJson("/api/events/" + eventId + "/standings", organiser, 200).path("data");
     assertThat(standings.path("rounds"))
-        .extracting(round -> round.path("quizTitle").asText())
+        .extracting(round -> round.path("quizTitle").asString())
         .containsExactly("Round one", "Round two");
     JsonNode leader = standings.path("standings").get(0);
-    assertThat(leader.path("displayName").asText()).isEqualTo("Ada");
+    assertThat(leader.path("displayName").asString()).isEqualTo("Ada");
     assertThat(leader.path("total").asLong()).isEqualTo(20);
-    assertThat(standings.path("standings").get(1).path("displayName").asText()).isEqualTo("Cy");
+    assertThat(standings.path("standings").get(1).path("displayName").asString()).isEqualTo("Cy");
     JsonNode ben = standings.path("standings").get(2);
     assertThat(ben.path("total").asLong()).isZero();
     assertThat(ben.path("roundScores").get(1).isNull()).isTrue();
@@ -73,11 +73,11 @@ class ResultsAcrossRoundsIntegrationTest extends BaseIntegrationTest {
           postJson(
                   "/api/sessions/join",
                   null,
-                  Map.of("joinCode", session.path("joinCode").asText(), "displayName", name),
+                  Map.of("joinCode", session.path("joinCode").asString(), "displayName", name),
                   200)
               .path("data")
               .path("rejoinToken")
-              .asText());
+              .asString());
     }
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);

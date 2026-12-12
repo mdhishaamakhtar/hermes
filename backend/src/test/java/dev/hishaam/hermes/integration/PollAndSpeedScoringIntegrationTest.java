@@ -57,7 +57,7 @@ class PollAndSpeedScoringIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
 
     JsonNode sync = getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200);
@@ -104,7 +104,7 @@ class PollAndSpeedScoringIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private void answer(long sessionId, String token, long questionId, long optionId)

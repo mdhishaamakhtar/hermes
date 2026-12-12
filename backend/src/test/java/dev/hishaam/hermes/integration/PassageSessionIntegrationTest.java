@@ -86,27 +86,27 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
     JsonNode grace =
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Grace"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Grace"),
                 200)
             .path("data");
-    String adaToken = ada.path("rejoinToken").asText();
-    String graceToken = grace.path("rejoinToken").asText();
+    String adaToken = ada.path("rejoinToken").asString();
+    String graceToken = grace.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     JsonNode displayed =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(displayed.path("questionLifecycle").asText()).isEqualTo("DISPLAYED");
+    assertThat(displayed.path("questionLifecycle").asString()).isEqualTo("DISPLAYED");
     assertThat(displayed.path("currentQuestion").isNull()).isTrue();
     assertThat(displayed.path("currentPassage").path("id").asLong())
         .isEqualTo(passage.path("id").asLong());
-    assertThat(displayed.path("currentPassage").path("timerMode").asText())
+    assertThat(displayed.path("currentPassage").path("timerMode").asString())
         .isEqualTo("ENTIRE_PASSAGE");
     assertThat(displayed.path("currentPassage").path("subQuestions")).hasSize(2);
     assertThat(displayed.path("questionStatsById").has(String.valueOf(passageQuestionId))).isTrue();
@@ -175,7 +175,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
     JsonNode reviewing =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(reviewing.path("questionLifecycle").asText()).isEqualTo("REVIEWING");
+    assertThat(reviewing.path("questionLifecycle").asString()).isEqualTo("REVIEWING");
 
     // Rejoining during review shows the committed selection and unhides a CODE_DISPLAY question's
     // counts, which stay hidden from participants while the question is live.
@@ -237,7 +237,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     assertThat(results.path("questions")).hasSize(3);
     assertThat(results.path("questions").get(0).path("passageId").asLong())
         .isEqualTo(passage.path("id").asLong());
-    assertThat(results.path("questions").get(0).path("passageText").asText())
+    assertThat(results.path("questions").get(0).path("passageText").asString())
         .isEqualTo("Read the architecture notes before answering.");
     assertThat(results.path("questions").get(0).path("totalAnswers").asLong()).isEqualTo(2);
     assertThat(results.path("questions").get(1).path("totalAnswers").asLong()).isEqualTo(1);
@@ -307,13 +307,13 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     long blindCorrect = blindSub.path("options").get(0).path("id").asLong();
 
     // The quiz-level BLIND mode applies to the sub-question that does not override it.
-    assertThat(blindSub.path("effectiveDisplayMode").asText()).isEqualTo("BLIND");
-    assertThat(liveSub.path("effectiveDisplayMode").asText()).isEqualTo("LIVE");
+    assertThat(blindSub.path("effectiveDisplayMode").asString()).isEqualTo("BLIND");
+    assertThat(liveSub.path("effectiveDisplayMode").asString()).isEqualTo("LIVE");
 
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     String answererToken = join(joinCode, "Answerer");
     String silentToken = join(joinCode, "Silent");
 
@@ -328,7 +328,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     assertThat(displayed.path("currentQuestion").path("passage").path("id").asLong())
         .as("the sub-question still carries its passage for the participant to read")
         .isEqualTo(passageId);
-    assertThat(displayed.path("currentQuestion").path("passage").path("text").asText())
+    assertThat(displayed.path("currentQuestion").path("passage").path("text").asString())
         .isEqualTo("Study the deployment topology.");
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -347,7 +347,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     // Reviewing a BLIND question reveals the counts that were hidden while it was live.
     JsonNode reviewRejoin = rejoin(answererToken, sessionId);
     JsonNode blindStats = reviewRejoin.path("questionStatsById").path(String.valueOf(blindSubId));
-    assertThat(reviewRejoin.path("questionLifecycle").asText()).isEqualTo("REVIEWING");
+    assertThat(reviewRejoin.path("questionLifecycle").asString()).isEqualTo("REVIEWING");
     assertThat(blindStats.path("reviewed").asBoolean()).isTrue();
     assertThat(blindStats.path("revealed").asBoolean())
         .as("a BLIND question's counts become visible once it is under review")
@@ -373,7 +373,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
         getJson("/api/sessions/" + sessionId + "/results", organiser, 200).path("data");
     assertThat(results.path("questions")).hasSize(2);
     assertThat(results.path("questions").get(0).path("passageId").asLong()).isEqualTo(passageId);
-    assertThat(results.path("questions").get(0).path("passageText").asText())
+    assertThat(results.path("questions").get(0).path("passageText").asString())
         .isEqualTo("Study the deployment topology.");
     assertThat(results.path("questions").get(0).path("totalAnswers").asLong()).isEqualTo(1);
     assertThat(results.path("questions").get(1).path("totalAnswers").asLong())
@@ -407,7 +407,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private JsonNode rejoin(String rejoinToken, long sessionId) throws Exception {
@@ -433,7 +433,7 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
 
   private long scoreFor(JsonNode leaderboard, String displayName) {
     for (JsonNode entry : leaderboard) {
-      if (entry.path("displayName").asText().equals(displayName)) {
+      if (entry.path("displayName").asString().equals(displayName)) {
         return entry.path("score").asLong();
       }
     }

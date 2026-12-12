@@ -25,8 +25,8 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     JsonNode me = getJson("/api/auth/me", auth, 200).path("data");
 
     assertThat(me.path("id").asLong()).isEqualTo(auth.userId());
-    assertThat(me.path("email").asText()).isEqualTo(auth.email());
-    assertThat(me.path("displayName").asText()).startsWith("Organiser");
+    assertThat(me.path("email").asString()).isEqualTo(auth.email());
+    assertThat(me.path("displayName").asString()).startsWith("Organiser");
 
     JsonNode duplicate =
         postJson(
@@ -35,12 +35,12 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             Map.of("email", auth.email(), "password", "correct-horse-25", "displayName", "Dup"),
             409);
     assertThat(duplicate.path("success").asBoolean()).isFalse();
-    assertThat(duplicate.path("error").path("code").asText()).isEqualTo("CONFLICT");
+    assertThat(duplicate.path("error").path("code").asString()).isEqualTo("CONFLICT");
 
     JsonNode badLogin =
         postJson(
             "/api/auth/login", null, Map.of("email", auth.email(), "password", "wrong-pass"), 401);
-    assertThat(badLogin.path("error").path("message").asText()).isEqualTo("Invalid credentials");
+    assertThat(badLogin.path("error").path("message").asString()).isEqualTo("Invalid credentials");
   }
 
   /**
@@ -55,7 +55,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     long eventId = createEvent(owner, "Backend Round");
     JsonNode listedEvents = getJson("/api/events", owner, 200).path("data");
     assertThat(listedEvents).hasSize(1);
-    assertThat(listedEvents.get(0).path("title").asText()).isEqualTo("Backend Round");
+    assertThat(listedEvents.get(0).path("title").asString()).isEqualTo("Backend Round");
 
     JsonNode updatedEvent =
         putJson(
@@ -64,11 +64,11 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 Map.of("title", "Backend Finals", "description", "Updated"),
                 200)
             .path("data");
-    assertThat(updatedEvent.path("title").asText()).isEqualTo("Backend Finals");
-    assertThat(updatedEvent.path("description").asText()).isEqualTo("Updated");
+    assertThat(updatedEvent.path("title").asString()).isEqualTo("Backend Finals");
+    assertThat(updatedEvent.path("description").asString()).isEqualTo("Updated");
 
     JsonNode forbidden = getJson("/api/events/" + eventId, other, 403);
-    assertThat(forbidden.path("error").path("code").asText()).isEqualTo("FORBIDDEN");
+    assertThat(forbidden.path("error").path("code").asString()).isEqualTo("FORBIDDEN");
 
     long quizId = createQuiz(owner, eventId, "JVM and Spring");
     JsonNode quiz =
@@ -78,17 +78,17 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 Map.of("title", "JVM, Spring, Redis", "orderIndex", 2, "displayMode", "LIVE"),
                 200)
             .path("data");
-    assertThat(quiz.path("title").asText()).isEqualTo("JVM, Spring, Redis");
-    assertThat(quiz.path("displayMode").asText()).isEqualTo("LIVE");
+    assertThat(quiz.path("title").asString()).isEqualTo("JVM, Spring, Redis");
+    assertThat(quiz.path("displayMode").asString()).isEqualTo("LIVE");
 
     JsonNode single = createSingleSelectQuestion(owner, quizId, "Pick Java 25 feature", 1, 30);
-    assertThat(single.path("questionType").asText()).isEqualTo("SINGLE_SELECT");
+    assertThat(single.path("questionType").asString()).isEqualTo("SINGLE_SELECT");
     assertThat(single.path("options")).hasSize(2);
-    assertThat(single.path("options").get(0).path("text").asText()).isEqualTo("Correct");
+    assertThat(single.path("options").get(0).path("text").asString()).isEqualTo("Correct");
     long singleQuestionId = single.path("id").asLong();
 
     JsonNode multi = createMultiSelectQuestion(owner, quizId, "Pick Spring components", 2, 35);
-    assertThat(multi.path("questionType").asText()).isEqualTo("MULTI_SELECT");
+    assertThat(multi.path("questionType").asString()).isEqualTo("MULTI_SELECT");
     assertThat(multi.path("options")).hasSize(3);
 
     JsonNode updatedQuestion =
@@ -110,8 +110,8 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                     options("Java 25", 0, 10, "Java 8", 1, 0)),
                 200)
             .path("data");
-    assertThat(updatedQuestion.path("text").asText()).isEqualTo("Pick the LTS runtime");
-    assertThat(updatedQuestion.path("effectiveDisplayMode").asText()).isEqualTo("CODE_DISPLAY");
+    assertThat(updatedQuestion.path("text").asString()).isEqualTo("Pick the LTS runtime");
+    assertThat(updatedQuestion.path("effectiveDisplayMode").asString()).isEqualTo("CODE_DISPLAY");
 
     JsonNode passage =
         postJson(
@@ -149,7 +149,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                     }),
                 201)
             .path("data");
-    assertThat(passage.path("timerMode").asText()).isEqualTo("ENTIRE_PASSAGE");
+    assertThat(passage.path("timerMode").asString()).isEqualTo("ENTIRE_PASSAGE");
     assertThat(passage.path("timeLimitSeconds").asInt()).isEqualTo(45);
     assertThat(passage.path("subQuestions")).hasSize(2);
     long passageId = passage.path("id").asLong();
@@ -211,7 +211,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 "options",
                 options("Yes", 0, 1, "No", 1, 0)),
             400);
-    assertThat(duplicateOrder.path("error").path("message").asText())
+    assertThat(duplicateOrder.path("error").path("message").asString())
         .isEqualTo("orderIndex must be unique within the quiz");
 
     JsonNode invalidSingleSelect =
@@ -230,7 +230,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 "options",
                 options("A", 0, 1, "B", 1, 1)),
             400);
-    assertThat(invalidSingleSelect.path("error").path("message").asText())
+    assertThat(invalidSingleSelect.path("error").path("message").asString())
         .isEqualTo("SINGLE_SELECT questions must have exactly one option with pointValue > 0");
 
     JsonNode invalidPassage =
@@ -257,7 +257,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                       options("A", 0, 1, "B", 1, 0))
                 }),
             400);
-    assertThat(invalidPassage.path("error").path("message").asText())
+    assertThat(invalidPassage.path("error").path("message").asString())
         .isEqualTo("ENTIRE_PASSAGE passages must define a positive timeLimitSeconds");
   }
 
@@ -274,12 +274,12 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
 
     JsonNode session = postJson("/api/sessions", owner, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
 
     JsonNode sessions = getJson("/api/quizzes/" + quizId + "/sessions", owner, 200).path("data");
     assertThat(sessions).hasSize(1);
     assertThat(sessions.get(0).path("id").asLong()).isEqualTo(sessionId);
-    assertThat(sessions.get(0).path("status").asText()).isEqualTo("LOBBY");
+    assertThat(sessions.get(0).path("status").asString()).isEqualTo("LOBBY");
     assertThat(sessions.get(0).path("participantCount").asLong()).isZero();
 
     JsonNode blockedEdit =
@@ -288,17 +288,18 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             owner,
             Map.of("title", "Blocked edit", "orderIndex", 1, "displayMode", "LIVE"),
             409);
-    assertThat(blockedEdit.path("error").path("message").asText())
+    assertThat(blockedEdit.path("error").path("message").asString())
         .isEqualTo("Quiz has an active session and cannot be edited.");
 
     deleteJson("/api/sessions/" + sessionId, owner, 200);
     JsonNode missingStatus = getJson("/api/sessions/" + sessionId + "/status", owner, 404);
-    assertThat(missingStatus.path("error").path("message").asText()).isEqualTo("Session not found");
+    assertThat(missingStatus.path("error").path("message").asString())
+        .isEqualTo("Session not found");
 
     JsonNode joinAfterAbandon =
         postJson(
             "/api/sessions/join", null, Map.of("joinCode", joinCode, "displayName", "Late"), 404);
-    assertThat(joinAfterAbandon.path("error").path("message").asText())
+    assertThat(joinAfterAbandon.path("error").path("message").asString())
         .isEqualTo("Session not found");
 
     JsonNode updatedQuiz =
@@ -308,8 +309,8 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 Map.of("title", "Editable again", "orderIndex", 1, "displayMode", "LIVE"),
                 200)
             .path("data");
-    assertThat(updatedQuiz.path("title").asText()).isEqualTo("Editable again");
-    assertThat(updatedQuiz.path("displayMode").asText()).isEqualTo("LIVE");
+    assertThat(updatedQuiz.path("title").asString()).isEqualTo("Editable again");
+    assertThat(updatedQuiz.path("displayMode").asString()).isEqualTo("LIVE");
   }
 
   /**
@@ -330,7 +331,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             owner,
             passageBody("Clashing sub-questions", 2, subQuestion("A", 0), subQuestion("B", 0)),
             400);
-    assertThat(duplicateSubOrder.path("error").path("message").asText())
+    assertThat(duplicateSubOrder.path("error").path("message").asString())
         .isEqualTo("Sub-question orderIndex values must be unique within the passage");
 
     // orderIndex 1 is already taken by a standalone question — passages share that number space.
@@ -340,7 +341,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             owner,
             passageBody("Clashes with a question", 1, subQuestion("A", 0)),
             400);
-    assertThat(clashesWithQuestion.path("error").path("message").asText())
+    assertThat(clashesWithQuestion.path("error").path("message").asString())
         .isEqualTo("orderIndex must be unique within the quiz");
 
     long passageId =
@@ -359,7 +360,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             owner,
             passageBody("Clashes with a passage", 2, subQuestion("A", 0)),
             400);
-    assertThat(clashesWithPassage.path("error").path("message").asText())
+    assertThat(clashesWithPassage.path("error").path("message").asString())
         .isEqualTo("orderIndex must be unique within the quiz");
 
     // Updating a passage in place must not treat the passage's own index as a clash.
@@ -378,7 +379,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                     45),
                 200)
             .path("data");
-    assertThat(updated.path("text").asText()).isEqualTo("First passage, revised");
+    assertThat(updated.path("text").asString()).isEqualTo("First passage, revised");
     assertThat(updated.path("timeLimitSeconds").asInt()).isEqualTo(45);
 
     JsonNode movedOntoQuestion =
@@ -395,7 +396,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 "timeLimitSeconds",
                 45),
             400);
-    assertThat(movedOntoQuestion.path("error").path("message").asText())
+    assertThat(movedOntoQuestion.path("error").path("message").asString())
         .isEqualTo("orderIndex must be unique within the quiz");
   }
 
@@ -434,7 +435,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                     409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo(locked);
 
     Map<String, Object> update =
@@ -451,14 +452,14 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             putJson("/api/passages/" + passageId, owner, update, 409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo(locked);
 
     assertThat(
             deleteJson("/api/passages/" + passageId, owner, 409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo(locked);
 
     // Abandoning the session releases the quiz, and the delete then succeeds.
@@ -490,7 +491,8 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
             .path("id")
             .asLong();
 
-    assertThat(getJson("/api/quizzes/" + quizId, intruder, 403).path("error").path("code").asText())
+    assertThat(
+            getJson("/api/quizzes/" + quizId, intruder, 403).path("error").path("code").asString())
         .isEqualTo("FORBIDDEN");
     deleteJson("/api/quizzes/" + quizId, intruder, 403);
 
@@ -522,7 +524,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     JsonNode quiz = getJson("/api/quizzes/" + quizId, owner, 200).path("data");
     assertThat(quiz.path("questions")).hasSize(1);
     assertThat(quiz.path("passages")).hasSize(1);
-    assertThat(quiz.path("questions").get(0).path("text").asText()).isEqualTo("Private question");
+    assertThat(quiz.path("questions").get(0).path("text").asString()).isEqualTo("Private question");
   }
 
   /**
@@ -558,7 +560,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
         .isEqualTo(401);
 
     // The owner's real token still works, so the endpoint itself is fine.
-    assertThat(getJson("/api/events/" + eventId, owner, 200).path("data").path("title").asText())
+    assertThat(getJson("/api/events/" + eventId, owner, 200).path("data").path("title").asString())
         .isEqualTo("Guarded Event");
   }
 

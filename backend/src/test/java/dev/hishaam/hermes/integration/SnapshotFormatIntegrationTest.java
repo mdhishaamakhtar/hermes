@@ -80,7 +80,7 @@ class SnapshotFormatIntegrationTest extends BaseIntegrationTest {
     JsonNode after = objectMapper.readTree(written);
     assertThat(after.path("questions").get(0).propertyNames())
         .containsExactlyInAnyOrderElementsOf(before.path("questions").get(0).propertyNames());
-    assertThat(after.path("questions").get(0).path("correctedAt").asText())
+    assertThat(after.path("questions").get(0).path("correctedAt").asString())
         .as("timestamps stay ISO-8601 text, not epoch numbers")
         .startsWith("2026-08-08T16:37:06.939123");
     assertThat(snapshotService.deserialize(written))

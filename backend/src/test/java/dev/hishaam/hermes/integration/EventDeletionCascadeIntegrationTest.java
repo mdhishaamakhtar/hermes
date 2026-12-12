@@ -46,7 +46,8 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
     postJson(
         "/api/sessions/join",
         null,
-        Map.of("joinCode", bystanderSession.path("joinCode").asText(), "displayName", "Untouched"),
+        Map.of(
+            "joinCode", bystanderSession.path("joinCode").asString(), "displayName", "Untouched"),
         200);
 
     JsonNode session = postJson("/api/sessions", owner, Map.of("quizId", quizId), 201).path("data");
@@ -56,11 +57,11 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Sam"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Sam"),
                 200)
             .path("data")
             .path("rejoinToken")
-            .asText();
+            .asString();
 
     WebSocketStompClient client = stompClient();
     StompSession participantSession = connect(client, null);
@@ -113,7 +114,7 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
             getJson("/api/events/" + bystanderEventId, bystander, 200)
                 .path("data")
                 .path("title")
-                .asText())
+                .asString())
         .isEqualTo("Innocent Event");
   }
 
@@ -132,7 +133,7 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
     postJson(
         "/api/sessions/join",
         null,
-        Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Kai"),
+        Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Kai"),
         200);
     assertThat(rowCount("participants")).isEqualTo(1);
 

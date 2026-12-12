@@ -38,10 +38,10 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -52,7 +52,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("rejoinToken", rejoinToken, "questionId", questionId),
             409);
-    assertThat(lockWithoutAnswer.path("error").path("message").asText())
+    assertThat(lockWithoutAnswer.path("error").path("message").asString())
         .isEqualTo("Cannot lock in before submitting an answer");
 
     postJson(
@@ -86,7 +86,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("rejoinToken", rejoinToken, "questionId", questionId),
             409);
-    assertThat(lockWithEmptySelection.path("error").path("message").asText())
+    assertThat(lockWithEmptySelection.path("error").path("message").asString())
         .isEqualTo("Cannot lock in without a selection");
 
     postJson(
@@ -112,7 +112,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("rejoinToken", rejoinToken, "questionId", questionId),
             409);
-    assertThat(doubleLockIn.path("error").path("message").asText())
+    assertThat(doubleLockIn.path("error").path("message").asString())
         .isEqualTo("Answer is already frozen");
   }
 
@@ -137,10 +137,10 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -157,7 +157,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
                 "selectedOptionIds",
                 List.of(correctOptionId, wrongOptionId)),
             400);
-    assertThat(tooManyOptions.path("error").path("message").asText())
+    assertThat(tooManyOptions.path("error").path("message").asString())
         .isEqualTo("SINGLE_SELECT questions require exactly one selected option");
 
     // The rejected submission must not have been counted
@@ -243,14 +243,14 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             answerExpecting(sessionId, token, foreignQuestionId, List.of(optionId), 409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo("Question is no longer active");
 
     assertThat(
             answerExpecting(sessionId, token, 999_999L, List.of(optionId), 409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo("Question is no longer active");
 
     // A null inside the selection list is caught by bean validation before the service sees it.
@@ -261,7 +261,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             null,
             nullSelectionBody(token, questionId),
             400);
-    assertThat(nullOption.path("error").path("message").asText()).isEqualTo("must not be null");
+    assertThat(nullOption.path("error").path("message").asString()).isEqualTo("must not be null");
   }
 
   /** Verifies that a finished session stops accepting answers outright. */
@@ -287,7 +287,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             answerExpecting(sessionId, token, questionId, List.of(optionId), 409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo("Session is not accepting answers");
   }
 
@@ -341,11 +341,11 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
     return postJson(
             "/api/sessions/join",
             null,
-            Map.of("joinCode", session.path("joinCode").asText(), "displayName", displayName),
+            Map.of("joinCode", session.path("joinCode").asString(), "displayName", displayName),
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private void answer(long sessionId, String token, long questionId, List<Long> optionIds)

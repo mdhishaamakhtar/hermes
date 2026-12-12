@@ -86,11 +86,11 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Lin"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Lin"),
                 200)
             .path("data")
             .path("rejoinToken")
-            .asText();
+            .asString();
 
     // Topic broadcast — the publisher only reaches this point if the in-process broker announced
     // itself as available on startup.
@@ -120,7 +120,7 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
             "simple-1"));
 
     // Per-user queue — /user/** routing is handled in-process here rather than by the broker.
-    assertThat(waitForEvent(answerAcks, "ANSWER_ACCEPTED").path("clientRequestId").asText())
+    assertThat(waitForEvent(answerAcks, "ANSWER_ACCEPTED").path("clientRequestId").asString())
         .isEqualTo("simple-1");
     assertThat(waitForEvent(analyticsEvents, "ANSWER_UPDATE").path("totalAnswered").asLong())
         .isEqualTo(1);
@@ -175,11 +175,11 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
     postJson(
         "/api/sessions/join",
         null,
-        Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Lin"),
+        Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Lin"),
         200);
     JsonNode first = playerEvents.poll(10, TimeUnit.SECONDS);
     assertThat(first).as("the genuine event stream keeps flowing").isNotNull();
-    assertThat(first.path("event").asText()).isEqualTo("PARTICIPANT_JOINED");
+    assertThat(first.path("event").asString()).isEqualTo("PARTICIPANT_JOINED");
 
     player.disconnect();
   }

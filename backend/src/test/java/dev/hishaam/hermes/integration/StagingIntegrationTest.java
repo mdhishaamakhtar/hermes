@@ -30,13 +30,13 @@ class StagingIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     String adaToken = join(joinCode, "Ada");
     String trollToken = join(joinCode, "Rude name");
 
     JsonNode lobby = getJson("/api/sessions/" + sessionId + "/lobby", organiser, 200).path("data");
     assertThat(lobby.path("players"))
-        .extracting(player -> player.path("displayName").asText())
+        .extracting(player -> player.path("displayName").asString())
         .containsExactly("Ada", "Rude name");
     long trollId = lobby.path("players").get(1).path("participantId").asLong();
 
@@ -57,7 +57,7 @@ class StagingIntegrationTest extends BaseIntegrationTest {
             getJson("/api/sessions/" + sessionId + "/lobby", organiser, 200)
                 .path("data")
                 .path("players"))
-        .extracting(player -> player.path("displayName").asText())
+        .extracting(player -> player.path("displayName").asString())
         .containsExactly("Ada");
     postJson(
         "/api/sessions/rejoin",
@@ -80,13 +80,13 @@ class StagingIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    join(session.path("joinCode").asText(), "Ada");
+    join(session.path("joinCode").asString(), "Ada");
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
 
     JsonNode early =
         putJson(
             "/api/sessions/" + sessionId + "/scene", organiser, Map.of("scene", "STANDINGS"), 409);
-    assertThat(early.path("error").path("message").asText())
+    assertThat(early.path("error").path("message").asString())
         .isEqualTo("Standings can go up once the question is reviewed");
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -96,7 +96,7 @@ class StagingIntegrationTest extends BaseIntegrationTest {
             getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200)
                 .path("data")
                 .path("scene")
-                .asText())
+                .asString())
         .isEqualTo("STANDINGS");
 
     postJson("/api/sessions/" + sessionId + "/next", organiser, Map.of(), 200);
@@ -104,7 +104,7 @@ class StagingIntegrationTest extends BaseIntegrationTest {
             getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200)
                 .path("data")
                 .path("scene")
-                .asText())
+                .asString())
         .isEqualTo("QUESTION");
   }
 
@@ -116,7 +116,7 @@ class StagingIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private void answer(long sessionId, String token, long questionId, long optionId)

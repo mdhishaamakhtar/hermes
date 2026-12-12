@@ -99,7 +99,7 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
     assertThat(stats.path("counts").path(String.valueOf(blind.correctOptionId())).asLong())
         .isEqualTo(1);
     assertThat(rejoin.path("leaderboard")).hasSize(2);
-    assertThat(rejoin.path("leaderboard").get(0).path("displayName").asText()).isEqualTo("Grace");
+    assertThat(rejoin.path("leaderboard").get(0).path("displayName").asString()).isEqualTo("Grace");
   }
 
   private record Live(
@@ -132,7 +132,7 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     String adaToken = join(joinCode, "Ada");
     String graceToken = join(joinCode, "Grace");
 
@@ -161,7 +161,7 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private void answer(Live live, String token, long optionId) throws Exception {

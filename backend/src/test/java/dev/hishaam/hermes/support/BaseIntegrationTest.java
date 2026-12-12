@@ -202,7 +202,7 @@ public abstract class BaseIntegrationTest {
     JsonNode login =
         postJson("/api/auth/login", null, Map.of("email", email, "password", password), 200)
             .path("data");
-    return new Auth(login.path("token").asText(), user.path("id").asLong(), email);
+    return new Auth(login.path("token").asString(), user.path("id").asLong(), email);
   }
 
   // ─── HTTP ──────────────────────────────────────────────────────────────────────
@@ -510,7 +510,7 @@ public abstract class BaseIntegrationTest {
         continue;
       }
       last = next;
-      if (event.equals(next.path("event").asText())) {
+      if (event.equals(next.path("event").asString())) {
         return next;
       }
     }

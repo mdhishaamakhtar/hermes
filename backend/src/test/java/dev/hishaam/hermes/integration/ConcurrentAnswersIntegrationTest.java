@@ -122,11 +122,14 @@ class ConcurrentAnswersIntegrationTest extends BaseIntegrationTest {
                   "/api/sessions/join",
                   null,
                   Map.of(
-                      "joinCode", session.path("joinCode").asText(), "displayName", "Player " + i),
+                      "joinCode",
+                      session.path("joinCode").asString(),
+                      "displayName",
+                      "Player " + i),
                   200)
               .path("data")
               .path("rejoinToken")
-              .asText());
+              .asString());
     }
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);

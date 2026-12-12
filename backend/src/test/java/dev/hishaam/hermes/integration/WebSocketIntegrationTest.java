@@ -81,10 +81,10 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Lin"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Lin"),
                 200)
             .path("data");
-    String rejoinToken = join.path("rejoinToken").asText();
+    String rejoinToken = join.path("rejoinToken").asString();
     assertThat(waitForEvent(questionEvents, "PARTICIPANT_JOINED").path("count").asLong())
         .isEqualTo(1);
 
@@ -113,7 +113,7 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
             "ws-answer-1"));
 
     JsonNode accepted = waitForEvent(answerAcks, "ANSWER_ACCEPTED");
-    assertThat(accepted.path("clientRequestId").asText()).isEqualTo("ws-answer-1");
+    assertThat(accepted.path("clientRequestId").asString()).isEqualTo("ws-answer-1");
     assertThat(accepted.path("questionId").asLong()).isEqualTo(questionId);
     assertThat(accepted.path("lockedIn").asBoolean()).isFalse();
 
@@ -130,7 +130,7 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
             "rejoinToken", rejoinToken, "questionId", questionId, "clientRequestId", "ws-lock-1"));
 
     JsonNode lockAccepted = waitForEvent(answerAcks, "ANSWER_ACCEPTED");
-    assertThat(lockAccepted.path("clientRequestId").asText()).isEqualTo("ws-lock-1");
+    assertThat(lockAccepted.path("clientRequestId").asString()).isEqualTo("ws-lock-1");
     assertThat(lockAccepted.path("lockedIn").asBoolean()).isTrue();
 
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
@@ -139,7 +139,7 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     assertThat(waitForEvent(questionEvents, "QUESTION_REVIEWED").path("questionId").asLong())
         .isEqualTo(questionId);
     JsonNode leaderboard = waitForEvent(questionEvents, "PARTICIPANT_LEADERBOARD");
-    assertThat(leaderboard.path("leaderboard").get(0).path("displayName").asText())
+    assertThat(leaderboard.path("leaderboard").get(0).path("displayName").asString())
         .isEqualTo("Lin");
     assertThat(leaderboard.path("leaderboard").get(0).path("score").asLong()).isEqualTo(10);
 
@@ -186,11 +186,11 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Rey"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Rey"),
                 200)
             .path("data")
             .path("rejoinToken")
-            .asText();
+            .asString();
 
     // The question is DISPLAYED but the host has not started the timer, so it takes no answers yet.
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
@@ -198,10 +198,10 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
 
     sendAnswer(participantSession, sessionId, rejoinToken, firstQuestionId, firstOptionId, "rej-1");
     JsonNode tooEarly = waitForEvent(answerAcks, "ANSWER_REJECTED");
-    assertThat(tooEarly.path("clientRequestId").asText()).isEqualTo("rej-1");
+    assertThat(tooEarly.path("clientRequestId").asString()).isEqualTo("rej-1");
     assertThat(tooEarly.path("questionId").asLong()).isEqualTo(firstQuestionId);
-    assertThat(tooEarly.path("code").asText()).isEqualTo("CONFLICT");
-    assertThat(tooEarly.path("message").asText())
+    assertThat(tooEarly.path("code").asString()).isEqualTo("CONFLICT");
+    assertThat(tooEarly.path("message").asString())
         .isEqualTo("Question is not currently accepting answers");
     assertThat(tooEarly.path("lockedIn").asBoolean()).isFalse();
 
@@ -217,9 +217,9 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
             "rejoinToken", rejoinToken, "questionId", firstQuestionId, "clientRequestId", "rej-2"));
 
     JsonNode lockTooEarly = waitForEvent(answerAcks, "ANSWER_REJECTED");
-    assertThat(lockTooEarly.path("clientRequestId").asText()).isEqualTo("rej-2");
-    assertThat(lockTooEarly.path("code").asText()).isEqualTo("CONFLICT");
-    assertThat(lockTooEarly.path("message").asText())
+    assertThat(lockTooEarly.path("clientRequestId").asString()).isEqualTo("rej-2");
+    assertThat(lockTooEarly.path("code").asString()).isEqualTo("CONFLICT");
+    assertThat(lockTooEarly.path("message").asString())
         .isEqualTo("Cannot lock in before submitting an answer");
     assertThat(lockTooEarly.path("lockedIn").asBoolean()).isTrue();
 
@@ -227,13 +227,13 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     sendAnswer(
         participantSession, sessionId, rejoinToken, secondQuestionId, secondOptionId, "rej-3");
     JsonNode staleQuestion = waitForEvent(answerAcks, "ANSWER_REJECTED");
-    assertThat(staleQuestion.path("clientRequestId").asText()).isEqualTo("rej-3");
+    assertThat(staleQuestion.path("clientRequestId").asString()).isEqualTo("rej-3");
     assertThat(staleQuestion.path("questionId").asLong()).isEqualTo(secondQuestionId);
-    assertThat(staleQuestion.path("message").asText()).isEqualTo("Question is no longer active");
+    assertThat(staleQuestion.path("message").asString()).isEqualTo("Question is no longer active");
 
     // The same participant can still answer the live question afterwards.
     sendAnswer(participantSession, sessionId, rejoinToken, firstQuestionId, firstOptionId, "rej-4");
-    assertThat(waitForEvent(answerAcks, "ANSWER_ACCEPTED").path("clientRequestId").asText())
+    assertThat(waitForEvent(answerAcks, "ANSWER_ACCEPTED").path("clientRequestId").asString())
         .isEqualTo("rej-4");
 
     participantSession.disconnect();
@@ -277,11 +277,11 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     postJson(
         "/api/sessions/join",
         null,
-        Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Lin"),
+        Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Lin"),
         200);
     JsonNode first = playerEvents.poll(10, TimeUnit.SECONDS);
     assertThat(first).as("the genuine event stream keeps flowing").isNotNull();
-    assertThat(first.path("event").asText()).isEqualTo("PARTICIPANT_JOINED");
+    assertThat(first.path("event").asString()).isEqualTo("PARTICIPANT_JOINED");
 
     player.disconnect();
   }
@@ -347,7 +347,7 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     postJson(
         "/api/sessions/join",
         null,
-        Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Stale"),
+        Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Stale"),
         200);
     postJson("/api/sessions/" + sessionId + "/start", owner, Map.of(), 200);
     assertThat(waitForEvent(questionEvents, "QUESTION_DISPLAYED").path("questionId").asLong())

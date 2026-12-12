@@ -38,8 +38,8 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
-    assertThat(session.path("status").asText()).isEqualTo("LOBBY");
+    String joinCode = session.path("joinCode").asString();
+    assertThat(session.path("status").asString()).isEqualTo("LOBBY");
     assertThat(joinCode).hasSize(6);
 
     JsonNode ada =
@@ -56,8 +56,8 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 Map.of("joinCode", joinCode, "displayName", "Grace"),
                 200)
             .path("data");
-    String adaToken = ada.path("rejoinToken").asText();
-    String graceToken = grace.path("rejoinToken").asText();
+    String adaToken = ada.path("rejoinToken").asString();
+    String graceToken = grace.path("rejoinToken").asString();
 
     JsonNode lobby = getJson("/api/sessions/" + sessionId + "/lobby", organiser, 200).path("data");
     assertThat(lobby.path("participantCount").asLong()).isEqualTo(2);
@@ -65,8 +65,8 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     JsonNode hostSync =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(hostSync.path("status").asText()).isEqualTo("ACTIVE");
-    assertThat(hostSync.path("questionLifecycle").asText()).isEqualTo("DISPLAYED");
+    assertThat(hostSync.path("status").asString()).isEqualTo("ACTIVE");
+    assertThat(hostSync.path("questionLifecycle").asString()).isEqualTo("DISPLAYED");
     assertThat(hostSync.path("currentQuestion").path("id").asLong()).isEqualTo(q1Id);
     assertThat(hostSync.path("participantCount").asInt()).isEqualTo(2);
 
@@ -82,7 +82,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 "selectedOptionIds",
                 List.of(q1CorrectOptionId)),
             409);
-    assertThat(answerBeforeTimer.path("error").path("message").asText())
+    assertThat(answerBeforeTimer.path("error").path("message").asString())
         .isEqualTo("Question is not currently accepting answers");
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -130,7 +130,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 Map.of("rejoinToken", adaToken, "sessionId", sessionId),
                 200)
             .path("data");
-    assertThat(rejoin.path("questionLifecycle").asText()).isEqualTo("TIMED");
+    assertThat(rejoin.path("questionLifecycle").asString()).isEqualTo("TIMED");
     assertThat(rejoin.path("currentQuestion").path("selectedOptionIds").get(0).asLong())
         .isEqualTo(q1CorrectOptionId);
     assertThat(rejoin.path("currentQuestion").path("lockedIn").asBoolean()).isTrue();
@@ -138,7 +138,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
     JsonNode reviewing =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(reviewing.path("questionLifecycle").asText()).isEqualTo("REVIEWING");
+    assertThat(reviewing.path("questionLifecycle").asString()).isEqualTo("REVIEWING");
     assertThat(
             reviewing
                 .path("questionStatsById")
@@ -155,7 +155,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
         .isEqualTo(2);
 
     JsonNode prematureResults = getJson("/api/sessions/" + sessionId + "/results", organiser, 409);
-    assertThat(prematureResults.path("error").path("message").asText())
+    assertThat(prematureResults.path("error").path("message").asString())
         .isEqualTo("Session has not ended yet");
 
     patchJson(
@@ -183,7 +183,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/next", organiser, Map.of(), 200);
     JsonNode secondDisplayed =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(secondDisplayed.path("questionLifecycle").asText()).isEqualTo("DISPLAYED");
+    assertThat(secondDisplayed.path("questionLifecycle").asString()).isEqualTo("DISPLAYED");
     assertThat(secondDisplayed.path("currentQuestion").path("id").asLong()).isEqualTo(q2Id);
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -206,7 +206,9 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
 
     postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200);
     assertThat(
-            getJson("/api/sessions/" + sessionId + "/status", organiser, 200).path("data").asText())
+            getJson("/api/sessions/" + sessionId + "/status", organiser, 200)
+                .path("data")
+                .asString())
         .isEqualTo("ENDED");
 
     JsonNode results =
@@ -225,7 +227,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 Map.of("X-Rejoin-Token", adaToken),
                 200)
             .path("data");
-    assertThat(myResults.path("displayName").asText()).isEqualTo("Ada");
+    assertThat(myResults.path("displayName").asString()).isEqualTo("Ada");
     assertThat(myResults.path("score").asInt()).isEqualTo(10);
     assertThat(myResults.path("totalQuestions").asInt()).isEqualTo(2);
     assertThat(myResults.path("questions")).hasSize(2);
@@ -253,17 +255,17 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
     JsonNode badJoin =
         postJson(
             "/api/sessions/join", null, Map.of("joinCode", "NOPE25", "displayName", "Ada"), 404);
-    assertThat(badJoin.path("error").path("message").asText())
+    assertThat(badJoin.path("error").path("message").asString())
         .isEqualTo("Invalid or expired join code");
 
     JsonNode participant =
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     JsonNode editWhileActive =
@@ -272,7 +274,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
             organiser,
             Map.of("title", "Changed late", "orderIndex", 1, "displayMode", "LIVE"),
             409);
-    assertThat(editWhileActive.path("error").path("message").asText())
+    assertThat(editWhileActive.path("error").path("message").asString())
         .isEqualTo("Quiz has an active session and cannot be edited.");
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -288,7 +290,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 "selectedOptionIds",
                 List.of(optionId)),
             409);
-    assertThat(wrongQuestion.path("error").path("message").asText())
+    assertThat(wrongQuestion.path("error").path("message").asString())
         .isEqualTo("Question is no longer active");
 
     JsonNode invalidOption =
@@ -303,7 +305,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 "selectedOptionIds",
                 List.of(optionId + 999)),
             400);
-    assertThat(invalidOption.path("error").path("message").asText())
+    assertThat(invalidOption.path("error").path("message").asString())
         .isEqualTo("Selection contains an option that does not belong to the question");
 
     postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200);
@@ -311,9 +313,9 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
         postJson(
             "/api/sessions/join",
             null,
-            Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Late"),
+            Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Late"),
             404);
-    assertThat(lateJoin.path("error").path("message").asText())
+    assertThat(lateJoin.path("error").path("message").asString())
         .isEqualTo("Invalid or expired join code");
   }
 
@@ -334,10 +336,10 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -389,7 +391,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
                 "selectedOptionIds",
                 List.of(wrongOptionId)),
             409);
-    assertThat(editAfterLock.path("error").path("message").asText())
+    assertThat(editAfterLock.path("error").path("message").asString())
         .isEqualTo("Answer is already frozen");
 
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
@@ -406,7 +408,7 @@ class SessionLifecycleIntegrationTest extends BaseIntegrationTest {
 
   private long scoreFor(JsonNode leaderboard, String displayName) {
     for (JsonNode entry : leaderboard) {
-      if (entry.path("displayName").asText().equals(displayName)) {
+      if (entry.path("displayName").asString().equals(displayName)) {
         return entry.path("score").asLong();
       }
     }

@@ -75,7 +75,7 @@ class ConcurrentHostControlsIntegrationTest extends BaseIntegrationTest {
       throws Exception {
     JsonNode sync =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(sync.path("questionLifecycle").asText()).isEqualTo(lifecycle);
+    assertThat(sync.path("questionLifecycle").asString()).isEqualTo(lifecycle);
     assertThat(sync.path("currentQuestion").path("orderIndex").asInt()).isEqualTo(questionNumber);
   }
 

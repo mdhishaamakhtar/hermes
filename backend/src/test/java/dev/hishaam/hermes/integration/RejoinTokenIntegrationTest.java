@@ -38,10 +38,10 @@ class RejoinTokenIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
     long participantId = participant.path("participantId").asLong();
 
     String tokenKey = SessionRedisKeys.participantTokenKey(rejoinToken);
@@ -57,7 +57,7 @@ class RejoinTokenIntegrationTest extends BaseIntegrationTest {
                 200)
             .path("data");
     assertThat(rejoined.path("participantId").asLong()).isEqualTo(participantId);
-    assertThat(rejoined.path("status").asText()).isEqualTo("LOBBY");
+    assertThat(rejoined.path("status").asString()).isEqualTo("LOBBY");
 
     assertThat(redis.hasKey(tokenKey)).isTrue();
   }
@@ -87,10 +87,10 @@ class RejoinTokenIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", sessionA.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", sessionA.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     JsonNode crossSessionViaRedis =
         postJson(
@@ -98,7 +98,7 @@ class RejoinTokenIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("rejoinToken", rejoinToken, "sessionId", sessionBId),
             404);
-    assertThat(crossSessionViaRedis.path("error").path("message").asText())
+    assertThat(crossSessionViaRedis.path("error").path("message").asString())
         .isEqualTo("Invalid rejoin token for this session");
 
     redis.delete(SessionRedisKeys.participantTokenKey(rejoinToken));
@@ -108,7 +108,7 @@ class RejoinTokenIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("rejoinToken", rejoinToken, "sessionId", sessionBId),
             404);
-    assertThat(crossSessionViaPostgres.path("error").path("message").asText())
+    assertThat(crossSessionViaPostgres.path("error").path("message").asString())
         .isEqualTo("Invalid rejoin token for this session");
 
     JsonNode unknownToken =
@@ -117,7 +117,7 @@ class RejoinTokenIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("rejoinToken", "no-such-token-000000000000000000", "sessionId", sessionAId),
             404);
-    assertThat(unknownToken.path("error").path("message").asText())
+    assertThat(unknownToken.path("error").path("message").asString())
         .isEqualTo("Invalid rejoin token");
   }
 }

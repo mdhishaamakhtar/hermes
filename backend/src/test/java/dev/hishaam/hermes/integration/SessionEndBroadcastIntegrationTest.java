@@ -70,11 +70,11 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Lin"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Lin"),
                 200)
             .path("data")
             .path("rejoinToken")
-            .asText();
+            .asString();
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
     postJson(
@@ -106,7 +106,7 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
         Thread.sleep(1000);
         assertThat(
                 Stream.concat(questionEvents.stream(), analyticsEvents.stream())
-                    .map(event -> event.path("event").asText()))
+                    .map(event -> event.path("event").asString()))
             .as("SESSION_END must not be sent before the ENDED status commits")
             .doesNotContain("SESSION_END");
 
@@ -125,7 +125,8 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
 
       assertThat(hostEnd.path("totalParticipants").asLong()).isEqualTo(1);
       assertThat(hostEnd.path("leaderboard")).hasSize(1);
-      assertThat(hostEnd.path("leaderboard").get(0).path("displayName").asText()).isEqualTo("Lin");
+      assertThat(hostEnd.path("leaderboard").get(0).path("displayName").asString())
+          .isEqualTo("Lin");
       assertThat(hostEnd.path("leaderboard").get(0).path("score").asLong()).isEqualTo(10);
 
       ending.get(10, TimeUnit.SECONDS);

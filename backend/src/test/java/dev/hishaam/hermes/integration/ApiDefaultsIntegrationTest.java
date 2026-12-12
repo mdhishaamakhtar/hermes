@@ -31,13 +31,13 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
         postJson("/api/events/" + eventId + "/quizzes", owner, Map.of("title", "Bare Quiz"), 201)
             .path("data");
     assertThat(created.path("orderIndex").asInt()).isZero();
-    assertThat(created.path("displayMode").asText()).isEqualTo("BLIND");
+    assertThat(created.path("displayMode").asString()).isEqualTo("BLIND");
 
     long quizId = created.path("id").asLong();
     JsonNode reset =
         putJson("/api/quizzes/" + quizId, owner, Map.of("title", "Still Bare"), 200).path("data");
     assertThat(reset.path("orderIndex").asInt()).isZero();
-    assertThat(reset.path("displayMode").asText()).isEqualTo("BLIND");
+    assertThat(reset.path("displayMode").asString()).isEqualTo("BLIND");
   }
 
   /**
@@ -65,7 +65,7 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
             .path("data");
 
     assertThat(created.path("orderIndex").asInt()).isZero();
-    assertThat(created.path("questionType").asText()).isEqualTo("SINGLE_SELECT");
+    assertThat(created.path("questionType").asString()).isEqualTo("SINGLE_SELECT");
     assertThat(created.path("options").get(0).path("orderIndex").asInt()).isZero();
     assertThat(created.path("options").get(1).path("orderIndex").asInt()).isEqualTo(1);
 
@@ -85,9 +85,9 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
                 200)
             .path("data");
     assertThat(updated.path("orderIndex").asInt()).isZero();
-    assertThat(updated.path("questionType").asText()).isEqualTo("SINGLE_SELECT");
+    assertThat(updated.path("questionType").asString()).isEqualTo("SINGLE_SELECT");
     assertThat(updated.path("options")).hasSize(2);
-    assertThat(updated.path("options").get(0).path("text").asText()).isEqualTo("Still right");
+    assertThat(updated.path("options").get(0).path("text").asString()).isEqualTo("Still right");
   }
 
   /**
@@ -114,7 +114,7 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
             .path("data");
 
     assertThat(created.path("orderIndex").asInt()).isZero();
-    assertThat(created.path("timerMode").asText()).isEqualTo("PER_SUB_QUESTION");
+    assertThat(created.path("timerMode").asString()).isEqualTo("PER_SUB_QUESTION");
     assertThat(created.path("timeLimitSeconds").isNull())
         .as("a PER_SUB_QUESTION passage must not carry a passage-level timer")
         .isTrue();
@@ -133,7 +133,7 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
                 "subQuestions",
                 List.of(untimedSubQuestion("Sub without a timer"))),
             400);
-    assertThat(missingTimer.path("error").path("message").asText())
+    assertThat(missingTimer.path("error").path("message").asString())
         .isEqualTo("PER_SUB_QUESTION passage sub-questions must define timeLimitSeconds");
   }
 
@@ -172,7 +172,7 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
         putJson("/api/passages/" + passageId, owner, Map.of("text", "Untimed block"), 200)
             .path("data");
     assertThat(relaxed.path("orderIndex").asInt()).isZero();
-    assertThat(relaxed.path("timerMode").asText()).isEqualTo("PER_SUB_QUESTION");
+    assertThat(relaxed.path("timerMode").asString()).isEqualTo("PER_SUB_QUESTION");
     assertThat(relaxed.path("timeLimitSeconds").isNull()).isTrue();
   }
 
@@ -192,7 +192,7 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
             owner,
             Map.of("text", "No timer", "options", unorderedOptions("Right", 10, "Wrong", 0)),
             400);
-    assertThat(missingTimer.path("error").path("message").asText())
+    assertThat(missingTimer.path("error").path("message").asString())
         .isEqualTo("Questions must define timeLimitSeconds");
 
     long questionId =
@@ -215,7 +215,7 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
                 "options",
                 options("Right", 0, 10, "Wrong", 1, 0)),
             409);
-    assertThat(locked.path("error").path("message").asText())
+    assertThat(locked.path("error").path("message").asString())
         .isEqualTo("Quiz has an active session and cannot be edited.");
   }
 

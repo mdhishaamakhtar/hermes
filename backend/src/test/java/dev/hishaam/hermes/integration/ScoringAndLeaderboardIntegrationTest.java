@@ -38,17 +38,17 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
         Map.of("options", new Object[] {Map.of("optionId", correctOptionId, "pointValue", 0)});
 
     JsonNode inLobby = patchJson(scoringUrl, organiser, correction, 409);
-    assertThat(inLobby.path("error").path("message").asText())
+    assertThat(inLobby.path("error").path("message").asString())
         .isEqualTo("Scoring can only be corrected while reviewing or after session ends");
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     JsonNode whileDisplayed = patchJson(scoringUrl, organiser, correction, 409);
-    assertThat(whileDisplayed.path("error").path("message").asText())
+    assertThat(whileDisplayed.path("error").path("message").asString())
         .isEqualTo("Scoring can only be corrected while reviewing or after session ends");
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
     JsonNode whileTimed = patchJson(scoringUrl, organiser, correction, 409);
-    assertThat(whileTimed.path("error").path("message").asText())
+    assertThat(whileTimed.path("error").path("message").asString())
         .isEqualTo("Scoring can only be corrected while reviewing or after session ends");
 
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
@@ -58,7 +58,7 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
             organiser,
             correction,
             404);
-    assertThat(unknownQuestion.path("error").path("message").asText())
+    assertThat(unknownQuestion.path("error").path("message").asString())
         .isEqualTo("Question not found in session snapshot");
   }
 
@@ -83,10 +83,10 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
         postJson(
                 "/api/sessions/join",
                 null,
-                Map.of("joinCode", session.path("joinCode").asText(), "displayName", "Ada"),
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Ada"),
                 200)
             .path("data");
-    String rejoinToken = participant.path("rejoinToken").asText();
+    String rejoinToken = participant.path("rejoinToken").asString();
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -127,7 +127,7 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
 
     JsonNode afterCorrection =
         getJson("/api/sessions/" + sessionId + "/results", organiser, 200).path("data");
-    assertThat(afterCorrection.path("leaderboard").get(0).path("displayName").asText())
+    assertThat(afterCorrection.path("leaderboard").get(0).path("displayName").asString())
         .isEqualTo("Ada");
     assertThat(afterCorrection.path("leaderboard").get(0).path("score").asLong()).isEqualTo(10);
 
@@ -161,7 +161,7 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     String adaToken = join(joinCode, "Ada");
     String graceToken = join(joinCode, "Grace");
 
@@ -210,7 +210,7 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     String graceToken = join(joinCode, "Grace");
     String adaToken = join(joinCode, "Ada");
 
@@ -244,10 +244,10 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
 
   private static void assertAdaAheadOfGrace(JsonNode leaderboard) {
     assertThat(leaderboard).hasSize(2);
-    assertThat(leaderboard.get(0).path("displayName").asText()).isEqualTo("Ada");
+    assertThat(leaderboard.get(0).path("displayName").asString()).isEqualTo("Ada");
     assertThat(leaderboard.get(0).path("rank").asInt()).isEqualTo(1);
     assertThat(leaderboard.get(0).path("score").asLong()).isEqualTo(10);
-    assertThat(leaderboard.get(1).path("displayName").asText()).isEqualTo("Grace");
+    assertThat(leaderboard.get(1).path("displayName").asString()).isEqualTo("Grace");
     assertThat(leaderboard.get(1).path("rank").asInt()).isEqualTo(2);
     assertThat(leaderboard.get(1).path("score").asLong()).isEqualTo(10);
   }
@@ -260,7 +260,7 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private void answer(long sessionId, String token, long questionId, long optionId)

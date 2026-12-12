@@ -32,14 +32,14 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     join(joinCode, "Early");
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
 
     String lateToken = join(joinCode, "Late");
     JsonNode rejoin = rejoin(sessionId, lateToken);
-    assertThat(rejoin.path("status").asText()).isEqualTo("ACTIVE");
+    assertThat(rejoin.path("status").asString()).isEqualTo("ACTIVE");
     assertThat(rejoin.path("participantCount").asInt()).isEqualTo(2);
     assertThat(rejoin.path("currentQuestion").path("id").asLong()).isEqualTo(questionId);
 
@@ -52,11 +52,11 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
             null,
             Map.of("joinCode", joinCode, "displayName", "Too late"),
             404);
-    assertThat(afterEnd.path("error").path("message").asText())
+    assertThat(afterEnd.path("error").path("message").asString())
         .isEqualTo("Invalid or expired join code");
     JsonNode results =
         getJson("/api/sessions/" + sessionId + "/results", organiser, 200).path("data");
-    assertThat(results.path("leaderboard").get(0).path("displayName").asText()).isEqualTo("Late");
+    assertThat(results.path("leaderboard").get(0).path("displayName").asString()).isEqualTo("Late");
   }
 
   /**
@@ -73,7 +73,7 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
     answer(
@@ -118,7 +118,7 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
 
     JsonNode lobby = rejoin(sessionId, token);
     assertThat(lobby.path("scoring").path("penalties").asBoolean()).isTrue();
@@ -141,7 +141,7 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private JsonNode rejoin(long sessionId, String token) throws Exception {

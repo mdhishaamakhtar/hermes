@@ -9,7 +9,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 import org.springframework.data.redis.connection.RedisConnection;
-import org.springframework.data.redis.connection.RedisStringCommands;
+import org.springframework.data.redis.connection.SetCondition;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.data.redis.core.script.DefaultRedisScript;
 import org.springframework.data.redis.core.script.RedisScript;
@@ -59,38 +59,38 @@ public class SessionStateRedisRepository {
           .set(
               SessionRedisKeys.statusKey(sessionId).getBytes(),
               SessionStatus.LOBBY.name().getBytes(),
-              ttl,
-              RedisStringCommands.SetOption.UPSERT);
+              SetCondition.upsert(),
+              ttl);
       conn.stringCommands()
           .set(
               SessionRedisKeys.snapshotKey(sessionId).getBytes(),
               snapshotJson.getBytes(),
-              ttl,
-              RedisStringCommands.SetOption.UPSERT);
+              SetCondition.upsert(),
+              ttl);
       conn.stringCommands()
           .set(
               SessionRedisKeys.currentQuestionKey(sessionId).getBytes(),
               "".getBytes(),
-              ttl,
-              RedisStringCommands.SetOption.UPSERT);
+              SetCondition.upsert(),
+              ttl);
       conn.stringCommands()
           .set(
               SessionRedisKeys.participantCountKey(sessionId).getBytes(),
               "0".getBytes(),
-              ttl,
-              RedisStringCommands.SetOption.UPSERT);
+              SetCondition.upsert(),
+              ttl);
       conn.stringCommands()
           .set(
               SessionRedisKeys.questionSequenceKey(sessionId).getBytes(),
               "0".getBytes(),
-              ttl,
-              RedisStringCommands.SetOption.UPSERT);
+              SetCondition.upsert(),
+              ttl);
       conn.stringCommands()
           .set(
               SessionRedisKeys.joinCodeKey(joinCode).getBytes(),
               sessionId.toString().getBytes(),
-              ttl,
-              RedisStringCommands.SetOption.UPSERT);
+              SetCondition.upsert(),
+              ttl);
       return null;
     });
   }

@@ -32,7 +32,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String joinCode = session.path("joinCode").asText();
+    String joinCode = session.path("joinCode").asString();
     join(joinCode, "First");
     join(joinCode, "Second");
 
@@ -50,8 +50,8 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     assertThat(afterEviction.path("participantCount").asLong())
         .as("participants are still in PostgreSQL even when the Redis counter is gone")
         .isEqualTo(2);
-    assertThat(afterEviction.path("status").asText()).isEqualTo("LOBBY");
-    assertThat(afterEviction.path("joinCode").asText()).isEqualTo(joinCode);
+    assertThat(afterEviction.path("status").asString()).isEqualTo("LOBBY");
+    assertThat(afterEviction.path("joinCode").asString()).isEqualTo(joinCode);
   }
 
   /**
@@ -71,7 +71,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -81,7 +81,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
 
     JsonNode sync =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
-    assertThat(sync.path("status").asText())
+    assertThat(sync.path("status").asString())
         .as("the durable session row still knows the session is running")
         .isEqualTo("ACTIVE");
     assertThat(sync.path("participantCount").asLong()).isEqualTo(1);
@@ -93,7 +93,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     assertThat(sync.path("leaderboard"))
         .as("standings are read from PostgreSQL, so they outlive the eviction")
         .hasSize(1);
-    assertThat(sync.path("leaderboard").get(0).path("displayName").asText()).isEqualTo("Ada");
+    assertThat(sync.path("leaderboard").get(0).path("displayName").asString()).isEqualTo("Ada");
     assertThat(sync.path("timeLeftSeconds").isNull()).isTrue();
   }
 
@@ -113,7 +113,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -128,7 +128,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
                 Map.of("rejoinToken", token, "sessionId", sessionId),
                 200)
             .path("data");
-    assertThat(rejoin.path("status").asText()).isEqualTo("ACTIVE");
+    assertThat(rejoin.path("status").asString()).isEqualTo("ACTIVE");
     assertThat(rejoin.path("alreadyAnswered"))
         .as("answers are durable, so the participant does not lose their progress")
         .hasSize(1);
@@ -136,7 +136,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     assertThat(rejoin.path("currentQuestion").isNull()).isTrue();
     assertThat(rejoin.path("currentPassage").isNull()).isTrue();
     assertThat(rejoin.path("leaderboard")).isEmpty();
-    assertThat(rejoin.path("sessionTitle").asText())
+    assertThat(rejoin.path("sessionTitle").asString())
         .as("the snapshot is reloaded from the durable copy on a cache miss")
         .isEqualTo("Eviction Rejoin Quiz");
   }
@@ -157,7 +157,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -168,7 +168,9 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
 
     postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200);
     assertThat(
-            getJson("/api/sessions/" + sessionId + "/status", organiser, 200).path("data").asText())
+            getJson("/api/sessions/" + sessionId + "/status", organiser, 200)
+                .path("data")
+                .asString())
         .isEqualTo("ENDED");
 
     JsonNode results =
@@ -176,7 +178,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     assertThat(results.path("questions")).hasSize(1);
     assertThat(results.path("questions").get(0).path("totalAnswers").asLong()).isEqualTo(1);
     assertThat(results.path("leaderboard")).hasSize(1);
-    assertThat(results.path("leaderboard").get(0).path("displayName").asText()).isEqualTo("Ada");
+    assertThat(results.path("leaderboard").get(0).path("displayName").asString()).isEqualTo("Ada");
     assertThat(results.path("leaderboard").get(0).path("score").asLong())
         .as("grading happened before eviction and is persisted, not recomputed from Redis")
         .isEqualTo(10);
@@ -199,7 +201,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -214,13 +216,13 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
                     409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo("Session has not ended yet");
     assertThat(
             getJson("/api/sessions/" + sessionId + "/results", organiser, 409)
                 .path("error")
                 .path("message")
-                .asText())
+                .asString())
         .isEqualTo("Session has not ended yet");
 
     // Eviction happens while the question is still live, then the host stops the session.
@@ -306,7 +308,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     JsonNode session =
         postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
-    String token = join(session.path("joinCode").asText(), "Ada");
+    String token = join(session.path("joinCode").asString(), "Ada");
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
@@ -331,7 +333,7 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
             200)
         .path("data")
         .path("rejoinToken")
-        .asText();
+        .asString();
   }
 
   private void submitAnswer(long sessionId, String token, long questionId, long optionId)

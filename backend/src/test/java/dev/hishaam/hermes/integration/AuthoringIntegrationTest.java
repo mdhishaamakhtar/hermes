@@ -26,22 +26,23 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
 
     JsonNode loose =
         postJson("/api/quizzes", organiser, Map.of("title", "  Pop quiz  "), 201).path("data");
-    assertThat(loose.path("title").asText()).isEqualTo("Pop quiz");
+    assertThat(loose.path("title").asString()).isEqualTo("Pop quiz");
     assertThat(loose.path("defaultEvent").asBoolean()).isTrue();
     postJson("/api/quizzes", organiser, Map.of("title", "Another"), 201);
 
     JsonNode quizzes = getJson("/api/quizzes", organiser, 200).path("data");
     assertThat(quizzes)
-        .extracting(quiz -> quiz.path("title").asText())
+        .extracting(quiz -> quiz.path("title").asString())
         .containsExactlyInAnyOrder("Round one", "Pop quiz", "Another");
     assertThat(quizzes)
-        .filteredOn(quiz -> quiz.path("title").asText().equals("Round one"))
+        .filteredOn(quiz -> quiz.path("title").asString().equals("Round one"))
         .first()
-        .satisfies(quiz -> assertThat(quiz.path("eventTitle").asText()).isEqualTo("Trivia Night"));
+        .satisfies(
+            quiz -> assertThat(quiz.path("eventTitle").asString()).isEqualTo("Trivia Night"));
 
     JsonNode events = getJson("/api/events", organiser, 200).path("data");
     assertThat(events)
-        .extracting(event -> event.path("title").asText())
+        .extracting(event -> event.path("title").asString())
         .containsExactly("Trivia Night");
   }
 
@@ -71,15 +72,15 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
     JsonNode quiz =
         postJson("/api/questions/" + first + "/duplicate", organiser, Map.of(), 201).path("data");
     assertThat(byOrder(quiz.path("questions")))
-        .extracting(question -> question.path("text").asText())
+        .extracting(question -> question.path("text").asString())
         .containsExactly("First", "First", "Second");
 
     JsonNode copy =
         postJson("/api/quizzes/" + quizId + "/duplicate", organiser, Map.of(), 201).path("data");
-    assertThat(copy.path("title").asText()).isEqualTo("Original (copy)");
+    assertThat(copy.path("title").asString()).isEqualTo("Original (copy)");
     assertThat(copy.path("id").asLong()).isNotEqualTo(quizId);
     assertThat(byOrder(copy.path("questions")))
-        .extracting(question -> question.path("text").asText())
+        .extracting(question -> question.path("text").asString())
         .containsExactly("First", "First", "Second");
     assertThat(copy.path("questions").get(0).path("options")).hasSize(2);
   }
@@ -104,7 +105,7 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
                 200)
             .path("data");
     assertThat(byOrder(quiz.path("questions")))
-        .extracting(question -> question.path("text").asText())
+        .extracting(question -> question.path("text").asString())
         .containsExactly("C", "A", "B");
 
     putJson(
