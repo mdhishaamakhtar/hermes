@@ -1,0 +1,10 @@
+version: 2
+updates:
+  # The frontend locks with bun.lock. Without this entry Dependabot treats /frontend as
+  # npm, finds no package-lock.json, and its security updates fail.
+  - package-ecosystem: "bun"
+    directory: "/frontend"
+    schedule:
+      interval: "weekly"
+    # Security updates only: zero turns off routine version-bump pull requests.
+    open-pull-requests-limit: 0
