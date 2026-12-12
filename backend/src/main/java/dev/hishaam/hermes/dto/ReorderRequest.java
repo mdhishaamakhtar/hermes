@@ -9,7 +9,7 @@ import java.util.List;
  * A quiz's whole running order, top to bottom: every standalone question and passage exactly once.
  * A passage may also give its questions' order; left out, they keep theirs.
  */
-public record ReorderRequest(@NotEmpty @Valid List<Block> blocks) {
+public record ReorderRequest(@NotEmpty List<@Valid Block> blocks) {
 
   public enum Kind {
     QUESTION,

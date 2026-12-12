@@ -13,7 +13,7 @@ public record UpdateQuestionRequest(
     Integer timeLimitSeconds,
     QuestionType questionType,
     DisplayMode displayModeOverride,
-    @NotEmpty @Valid List<OptionRequest> options,
+    @NotEmpty List<@Valid OptionRequest> options,
     Boolean poll) {
 
   /** Whether the question is a poll; left out, it isn't. */

@@ -11,4 +11,4 @@ public record CreatePassageRequest(
     Integer orderIndex,
     PassageTimerMode timerMode,
     Integer timeLimitSeconds,
-    @NotEmpty @Valid List<CreateQuestionRequest> subQuestions) {}
+    @NotEmpty List<@Valid CreateQuestionRequest> subQuestions) {}
