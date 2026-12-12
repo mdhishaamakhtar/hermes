@@ -35,8 +35,8 @@ bun run format             # Prettier auto-fix
 ## Architecture
 
 ### Tech Stack
-- **Backend:** Spring Boot 4.0.8, Java 25, PostgreSQL 17, Redis 7, STOMP WebSockets, JWT auth
-- **Frontend:** Next.js 16.3, React 19, TypeScript, Tailwind CSS 4, Motion, `@stomp/stompjs`
+- **Backend:** Spring Boot 4.2.0, Java 25, PostgreSQL 17, Redis 7, STOMP WebSockets, JWT auth
+- **Frontend:** Next.js 16.5, React 19, TypeScript, Tailwind CSS 4, Motion, `@stomp/stompjs`
 
 ### Session Lifecycle
 ```

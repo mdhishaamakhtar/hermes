@@ -10,9 +10,9 @@ This is the Hermes web client built with **Next.js 16**, **React 19**, **Tailwin
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-000000?style=for-the-badge&logo=next.js&logoColor=white)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![Motion](https://img.shields.io/badge/Motion-13-0055FF?style=for-the-badge&logo=framer&logoColor=white)](https://motion.dev/)
+[![Motion](https://img.shields.io/badge/Motion-15-0055FF?style=for-the-badge&logo=framer&logoColor=white)](https://motion.dev/)
 [![Bun](https://img.shields.io/badge/Bun-1.x-FBF0DF?style=for-the-badge&logo=bun&logoColor=black)](https://bun.sh/)
 [![STOMP](https://img.shields.io/badge/STOMP-Realtime-111827?style=for-the-badge)](https://stomp.github.io/)
 
