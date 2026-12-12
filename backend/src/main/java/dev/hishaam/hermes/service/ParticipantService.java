@@ -29,6 +29,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +46,15 @@ public class ParticipantService {
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
   private static final String REJOIN_TOKEN_CHARS =
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+
+  /**
+   * Striped by session. A join or a leave changes the participant count and announces the new
+   * value; a room joining at once does that from many threads, and without a lock the smaller count
+   * can be announced last and stick on every screen. Holding one across both keeps the
+   * announcements in the order the count changed. It orders one instance only: replicas behind a
+   * relay would need the count versioned on the wire.
+   */
+  private final Object[] countLocks = Stream.generate(Object::new).limit(64).toArray();
 
   private final QuizSessionRepository sessionRepository;
   private final ParticipantRepository participantRepository;
@@ -112,11 +122,13 @@ public class ParticipantService {
 
     rejoinTokenStore.store(rejoinToken, participant.getId(), sessionId);
 
-    eventPublisher.publishParticipantJoined(
-        sessionId,
-        stateStore.incrementParticipantCount(sessionId),
-        participant.getId(),
-        participant.getDisplayName());
+    synchronized (countLock(sessionId)) {
+      eventPublisher.publishParticipantJoined(
+          sessionId,
+          stateStore.incrementParticipantCount(sessionId),
+          participant.getId(),
+          participant.getDisplayName());
+    }
 
     return new JoinResponse(participant.getId(), rejoinToken, sessionId);
   }
@@ -233,9 +245,11 @@ public class ParticipantService {
     answerRepository.deleteByParticipantId(participantId);
     participantRepository.delete(participant);
     rejoinTokenStore.delete(participant.getRejoinToken());
-    long count = stateStore.decrementParticipantCount(sessionId);
-
-    eventPublisher.publishParticipantLeft(sessionId, count, participantId);
+    long count;
+    synchronized (countLock(sessionId)) {
+      count = stateStore.decrementParticipantCount(sessionId);
+      eventPublisher.publishParticipantLeft(sessionId, count, participantId);
+    }
     for (QuizSnapshot.QuestionSnapshot question : onScreen) {
       eventPublisher.publishAnswerUpdate(
           sessionId, question, scoringStore.answerStats(sessionId, question.id(), count));
@@ -278,6 +292,10 @@ public class ParticipantService {
     Long participantId = participant.getId();
     rejoinTokenStore.store(rejoinToken, participantId, sessionId);
     return participantId;
+  }
+
+  private Object countLock(Long sessionId) {
+    return countLocks[Math.floorMod(sessionId.hashCode(), countLocks.length)];
   }
 
   private static String generateRejoinToken() {
