@@ -1,4 +1,4 @@
-FROM eclipse-temurin:25-jdk-jammy AS builder
+FROM eclipse-temurin:25-jdk-resolute AS builder
 WORKDIR /app
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
@@ -6,7 +6,7 @@ RUN ./mvnw dependency:go-offline -q
 COPY src/ src/
 RUN ./mvnw package -DskipTests -q
 
-FROM eclipse-temurin:25-jre-jammy
+FROM eclipse-temurin:25-jre-resolute
 WORKDIR /app
 COPY --from=builder /app/target/*.jar app.jar
 EXPOSE 8080

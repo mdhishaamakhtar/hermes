@@ -75,7 +75,7 @@ public abstract class BaseIntegrationTest {
 
   // ─── Containers ────────────────────────────────────────────────────────────────
 
-  private static final DockerImageName REDIS_IMAGE = DockerImageName.parse("redis:7-alpine");
+  private static final DockerImageName REDIS_IMAGE = DockerImageName.parse("redis:8-alpine");
   private static final DockerImageName RABBIT_IMAGE =
       DockerImageName.parse("rabbitmq:4-management-alpine");
 
@@ -87,7 +87,7 @@ public abstract class BaseIntegrationTest {
 
   @SuppressWarnings("resource")
   private static PostgreSQLContainer postgresContainer() {
-    return new PostgreSQLContainer(DockerImageName.parse("postgres:17-alpine"))
+    return new PostgreSQLContainer(DockerImageName.parse("postgres:19-alpine"))
         .withDatabaseName("hermes_it")
         .withUsername("hermes")
         .withPassword("hermes");
