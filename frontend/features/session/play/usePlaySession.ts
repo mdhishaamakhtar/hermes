@@ -61,6 +61,9 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
   const touched = useRef(new Map<number, number>());
   const redirected = useRef(false);
 
+  // The loader reads refs, but only when a resync runs, never while rendering:
+  // createLiveSync keeps it and calls it later.
+  // eslint-disable-next-line react-hooks/refs
   const [live] = useState(() =>
     createLiveSync<PlayAction>(dispatch, async () => {
       const since = edits.current;

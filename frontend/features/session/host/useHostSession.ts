@@ -90,6 +90,9 @@ export function useHostSession(sessionId: string) {
   /** Set the instant a control is pressed, before `pending` renders. */
   const busy = useRef(false);
 
+  // The loader reads refs, but only when a resync runs, never while rendering:
+  // createLiveSync keeps it and calls it later.
+  // eslint-disable-next-line react-hooks/refs
   const [live] = useState(() =>
     createLiveSync<HostAction>(dispatch, async () => {
       // Settled, not all: each call feeds its own slice, and host-sync fails
