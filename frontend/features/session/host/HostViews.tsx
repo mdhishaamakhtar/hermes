@@ -262,7 +262,7 @@ export function HostLobby({ session }: { session: HostSession }) {
           size="lg"
           icon="play"
           onClick={session.controls.start}
-          pending={pending === "start"}
+          pending={pending !== null}
           disabled={!nextStep}
           title="Shortcut: → or Page Down"
           className="max-sm:flex-1"
@@ -534,7 +534,7 @@ export function HostStage({ session }: { session: HostSession }) {
             size="lg"
             icon="stop"
             onClick={controls.endTimer}
-            pending={pending === "end-timer"}
+            pending={pending !== null}
             className="max-sm:basis-full"
           >
             {pending === "end-timer" ? "Stopping…" : "End timer now"}
@@ -548,7 +548,7 @@ export function HostStage({ session }: { session: HostSession }) {
               nextStep.control === "next" ? "arrow-right" : undefined
             }
             onClick={nextStep.run}
-            pending={pending === nextStep.control}
+            pending={pending !== null}
             title="Shortcut: → or Page Down"
             className="max-sm:basis-full"
           >
