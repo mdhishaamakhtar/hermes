@@ -90,6 +90,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
   @Override
   public void registerStompEndpoints(StompEndpointRegistry registry) {
     registry.addEndpoint("/ws-hermes").setAllowedOrigins(allowedOrigin);
+    // One client's frames are otherwise handled in parallel. A player who changes their mind sends
+    // two answers, and if both arrive at once the older could be saved last and graded.
+    registry.setPreserveReceiveOrder(true);
   }
 
   @Override

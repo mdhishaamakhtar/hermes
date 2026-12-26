@@ -140,6 +140,66 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
     organiserSession.disconnect();
   }
 
+  /** Answers one player sends back to back are saved in order, so the last pick counts. */
+  @Test
+  void answersSentBackToBackAreSavedInOrder() throws Exception {
+    Auth organiser = organiser();
+    long quizId = createQuiz(organiser, createEvent(organiser, "Order Event"), "Order Quiz");
+    JsonNode question = createSingleSelectQuestion(organiser, quizId, "Question", 1, 120);
+    long questionId = question.path("id").asLong();
+    long first = question.path("options").get(0).path("id").asLong();
+    long second = question.path("options").get(1).path("id").asLong();
+    JsonNode session =
+        postJson("/api/sessions", organiser, Map.of("quizId", quizId), 201).path("data");
+    long sessionId = session.path("id").asLong();
+    String rejoinToken =
+        postJson(
+                "/api/sessions/join",
+                null,
+                Map.of("joinCode", session.path("joinCode").asString(), "displayName", "Lin"),
+                200)
+            .path("data")
+            .path("rejoinToken")
+            .asString();
+
+    StompSession player = connect(stompClient(), null);
+    BlockingQueue<JsonNode> acks = new LinkedBlockingQueue<>();
+    subscribe(player, "/user/queue/answers", acks);
+    postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
+    postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
+
+    for (int round = 0; round < 40; round++) {
+      long last = round % 2 == 0 ? second : first;
+      for (long pick : List.of(last == first ? second : first, last)) {
+        player.send(
+            "/app/session/" + sessionId + "/answer",
+            Map.of(
+                "rejoinToken",
+                rejoinToken,
+                "questionId",
+                questionId,
+                "selectedOptionIds",
+                List.of(pick),
+                "clientRequestId",
+                round + ":" + pick));
+      }
+      waitForEvent(acks, "ANSWER_ACCEPTED");
+      waitForEvent(acks, "ANSWER_ACCEPTED");
+
+      JsonNode saved =
+          postJson(
+                  "/api/sessions/rejoin",
+                  null,
+                  Map.of("sessionId", sessionId, "rejoinToken", rejoinToken),
+                  200)
+              .path("data")
+              .path("currentQuestion")
+              .path("selectedOptionIds");
+      assertThat(saved.get(0).asLong()).as("round %d", round).isEqualTo(last);
+    }
+    player.disconnect();
+  }
+
   /**
    * Verifies that a client cannot publish to a session topic on the in-process broker either — the
    * mode the deployed instance runs. Here the broker lives in the same JVM, so a frame a client

@@ -7,13 +7,14 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
-import org.springframework.messaging.MessageDeliveryException;
 import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
+import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.stereotype.Component;
 
@@ -42,14 +43,17 @@ public class StompChannelInterceptor implements ChannelInterceptor {
   private final JwtUtil jwtUtil;
   private final UserRepository userRepository;
   private final QuizSessionRepository sessionRepository;
+  private final MessageChannel clientOutboundChannel;
 
   public StompChannelInterceptor(
       JwtUtil jwtUtil,
       UserRepository userRepository,
-      @Lazy QuizSessionRepository sessionRepository) {
+      @Lazy QuizSessionRepository sessionRepository,
+      @Lazy @Qualifier("clientOutboundChannel") MessageChannel clientOutboundChannel) {
     this.jwtUtil = jwtUtil;
     this.userRepository = userRepository;
     this.sessionRepository = sessionRepository;
+    this.clientOutboundChannel = clientOutboundChannel;
   }
 
   @Override
@@ -74,8 +78,7 @@ public class StompChannelInterceptor implements ChannelInterceptor {
     } else if (StompCommand.SEND.equals(accessor.getCommand())) {
       String destination = accessor.getDestination();
       if (destination == null || !destination.startsWith(APPLICATION_PREFIX)) {
-        throw new MessageDeliveryException(
-            message, "Clients may only send to /app destinations, not " + destination);
+        return refuse(accessor, "Clients may only send to /app destinations, not " + destination);
       }
     } else if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
       String destination = accessor.getDestination();
@@ -86,25 +89,38 @@ public class StompChannelInterceptor implements ChannelInterceptor {
         Long sessionId = Long.parseLong(matcher.group(1));
         String principal = accessor.getUser() != null ? accessor.getUser().getName() : null;
         if (principal == null) {
-          log.warn("Rejected unauthenticated SUBSCRIBE to {}", destination);
-          throw new MessageDeliveryException(message, "Authentication required for " + destination);
+          return refuse(accessor, "Authentication required for " + destination);
         }
         var userOpt = userRepository.findByEmail(principal);
         if (userOpt.isEmpty()) {
-          throw new MessageDeliveryException(message, "User not found");
+          return refuse(accessor, "User not found");
         }
         var sessionOpt = sessionRepository.findByIdWithOwner(sessionId);
         if (sessionOpt.isEmpty()) {
-          throw new MessageDeliveryException(message, "Session not found");
+          return refuse(accessor, "Session not found");
         }
         var session = sessionOpt.get();
         Long ownerId = session.getQuiz().getEvent().getUser().getId();
         if (!ownerId.equals(userOpt.get().getId())) {
-          throw new MessageDeliveryException(message, "Forbidden: session not owned by user");
+          return refuse(accessor, "Forbidden: session not owned by user");
         }
       }
     }
 
     return message;
+  }
+
+  /**
+   * Drops the frame and tells the client why, which also closes its connection. Throwing would only
+   * be logged: frames are handled in receive order, on a path that swallows exceptions.
+   */
+  private Message<?> refuse(StompHeaderAccessor refused, String reason) {
+    log.warn("Refused {}: {}", refused.getCommand(), reason);
+    StompHeaderAccessor error = StompHeaderAccessor.create(StompCommand.ERROR);
+    error.setSessionId(refused.getSessionId());
+    error.setMessage(reason);
+    clientOutboundChannel.send(
+        MessageBuilder.createMessage(new byte[0], error.getMessageHeaders()));
+    return null;
   }
 }
