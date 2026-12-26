@@ -1,15 +1,18 @@
-import type { Metadata } from "next";
+import { FreshOnVisit } from "@/components/FreshOnVisit";
 import { RegisterForm } from "@/features/auth/AuthForms";
+import { pageMetadata } from "@/lib/site";
 
-export const metadata: Metadata = {
+export const metadata = pageMetadata({
+  path: "/auth/register",
   title: "Create a host account",
-};
+  description:
+    "Sign in or create a host account to build quizzes and run live Hermes sessions.",
+});
 
-export default async function RegisterPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ next?: string | string[] }>;
-}) {
-  const { next } = await searchParams;
-  return <RegisterForm next={typeof next === "string" ? next : null} />;
+export default function RegisterPage() {
+  return (
+    <FreshOnVisit>
+      <RegisterForm />
+    </FreshOnVisit>
+  );
 }

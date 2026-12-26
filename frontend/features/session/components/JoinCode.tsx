@@ -2,7 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 import { motion } from "motion/react";
-import { Button } from "@/components/ui/Button";
 import { toast } from "@/components/ui/Toast";
 import { duration, ease, stagger } from "@/lib/motion";
 
@@ -11,8 +10,6 @@ const PLACEHOLDER = "······";
 const SIZES = {
   /** The big screen's lobby, sized by the projector rather than the page. */
   screen: "h-[clamp(5rem,17vh,12rem)] text-[clamp(3rem,11vh,8rem)] gap-[1vw]",
-  /** The lobby, read from the back of a room. */
-  hero: "h-[clamp(4.5rem,11vw,7.5rem)] text-[clamp(2.75rem,7.5vw,5.25rem)] gap-2 sm:gap-3",
   /** A strip on the live stage, for latecomers. */
   strip: "h-14 text-3xl gap-1.5",
 } as const;
@@ -24,10 +21,10 @@ const SIZES = {
  */
 export function JoinCodeDisplay({
   code,
-  size = "hero",
+  size,
 }: {
   code: string;
-  size?: keyof typeof SIZES;
+  size: keyof typeof SIZES;
 }) {
   const characters = (code || PLACEHOLDER).split("");
   return (
@@ -80,36 +77,4 @@ export async function copy(text: string, confirmation: string) {
   } catch {
     toast.error("Couldn't copy. Select it and copy by hand.");
   }
-}
-
-/** Where players go, and one-tap ways to share it. */
-export function JoinInstructions({ code }: { code: string }) {
-  const url = useJoinUrl(code);
-  return (
-    <div className="flex flex-col items-center gap-5">
-      <p className="text-center text-lg text-muted">
-        Go to <span className="font-mono text-foreground">{url.display}</span>{" "}
-        and enter
-      </p>
-      <JoinCodeDisplay code={code} />
-      <div className="flex flex-wrap justify-center gap-3">
-        <Button
-          size="sm"
-          icon="copy"
-          disabled={!code}
-          onClick={() => void copy(code, "Join code copied")}
-        >
-          Copy code
-        </Button>
-        <Button
-          size="sm"
-          icon="link"
-          disabled={!code}
-          onClick={() => void copy(url.withCode, "Join link copied")}
-        >
-          Copy join link
-        </Button>
-      </div>
-    </div>
-  );
 }

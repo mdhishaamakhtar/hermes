@@ -29,7 +29,7 @@ test("a host writes a quiz, is asked before losing a draft, and deletes it", asy
   await expect(page.getByText("1 question", { exact: true })).toBeVisible();
 
   await page.getByRole("link", { name: "Quizzes" }).click();
-  await expect(page.getByText(/^1 question/)).toBeVisible();
+  await expect(page.getByText(/^1 question ·/)).toBeVisible();
   await page.getByRole("button", { name: "Delete quiz: Rivers" }).click();
   await page
     .getByRole("dialog")

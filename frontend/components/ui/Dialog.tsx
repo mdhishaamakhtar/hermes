@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { describeError } from "@/lib/api";
@@ -48,6 +55,12 @@ export function Dialog({
     }
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  // A page hidden with its dialog open would leave everything else inert.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close();
+  }, []);
 
   const requestClose = () => {
     if (dismissible) onClose();

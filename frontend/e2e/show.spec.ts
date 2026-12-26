@@ -64,7 +64,7 @@ test("a whole show, from the lobby to the results", async ({
 
   // The clicker's key moves the show on from either of the host's screens.
   await host.keyboard.press("ArrowRight");
-  await expect(ada.getByRole("heading", { name: /violin/ })).toBeVisible();
+  await expect(ada.getByRole("heading", { name: /violin/ })).toBeFocused();
   await expect(screen.getByRole("heading", { name: /violin/ })).toBeVisible();
 
   // A player who reloads mid-question keeps their pick.

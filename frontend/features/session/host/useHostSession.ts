@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useReducer, useRef, useState } from "react";
 import { describeError, errorStatus } from "@/lib/api";
 import { getStoredAuthToken } from "@/lib/auth";
 import { getStoredJoinCode } from "@/lib/session-storage";
+import { useResyncOnReturn, useTopic } from "../live-hooks";
 import { createLiveSync } from "../live-sync";
 import { numberKeyed } from "../session-state";
 import { sessionsApi } from "../session-api";
@@ -22,6 +23,12 @@ import {
 
 export type HostControl =
   "start" | "start-timer" | "end-timer" | "next" | "end";
+
+const FOR_PLAYERS = new Set<SessionMessage["event"]>([
+  "ANSWER_UPDATE",
+  "ANSWER_REVEAL",
+  "PARTICIPANT_LEADERBOARD",
+]);
 
 /**
  * Where the session stands: its status and, while it runs, the phase and
@@ -126,57 +133,29 @@ export function useHostSession(sessionId: string) {
   );
 
   const token = getStoredAuthToken();
-  const { subscribe, unsubscribe, connected } = useStompClient({
+  const stomp = useStompClient({
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     onConnect: () => void live.resync(),
   });
 
-  const onMessage = useEffectEvent((message: SessionMessage) => {
+  const onMessage = (message: SessionMessage) => {
     const action = toAction(message);
     if (action) live.event(action);
     if (message.event === "SESSION_END") void loadResults();
-  });
+  };
 
-  useEffect(() => {
-    // Lifecycle events and joins arrive on the question topic; counts and
-    // standings on analytics. The question topic also repeats counts for
-    // players, so the organiser takes those from analytics alone.
-    const questionTopic = `/topic/session.${sessionId}.question`;
-    const analyticsTopic = `/topic/session.${sessionId}.analytics`;
-    const lifecycleOnly = new Set([
-      "ANSWER_UPDATE",
-      "ANSWER_REVEAL",
-      "PARTICIPANT_LEADERBOARD",
-    ]);
+  // The question topic repeats counts and standings for players; the host
+  // takes those from analytics, which has them in full.
+  useTopic<SessionMessage>(
+    stomp,
+    `/topic/session.${sessionId}.question`,
+    (message) => {
+      if (!FOR_PLAYERS.has(message.event)) onMessage(message);
+    },
+  );
+  useTopic(stomp, `/topic/session.${sessionId}.analytics`, onMessage);
 
-    subscribe(questionTopic, (body) => {
-      const message = body as SessionMessage;
-      if (!lifecycleOnly.has(message.event)) onMessage(message);
-    });
-    subscribe(analyticsTopic, (body) => onMessage(body as SessionMessage));
-
-    return () => {
-      unsubscribe(questionTopic);
-      unsubscribe(analyticsTopic);
-    };
-  }, [sessionId, subscribe, unsubscribe]);
-
-  // Resync on arrival, and when the host comes back to the tab: timers drift
-  // and messages can be missed while a laptop sleeps or the tab sits behind
-  // another.
-  const resync = useEffectEvent(() => void live.resync());
-  useEffect(() => {
-    resync();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") resync();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", resync);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", resync);
-    };
-  }, []);
+  useResyncOnReturn(() => void live.resync());
 
   const run = async (
     control: HostControl,
@@ -220,6 +199,7 @@ export function useHostSession(sessionId: string) {
     state.lifecycle === "REVIEWING" &&
     state.questions.length > 0 &&
     state.questions.every((question) => state.stats[question.id]?.reviewed);
+  const canShowStandings = state.status === "ACTIVE" && canAdvance;
   const isLastQuestion =
     lastQuestion !== undefined &&
     state.totalQuestions > 0 &&
@@ -294,12 +274,11 @@ export function useHostSession(sessionId: string) {
   return {
     ...state,
     sessionId,
-    connected,
+    connected: stomp.connected,
     loadError: state.hydrated ? null : loadError,
     retry: () => void live.resync(),
     pending,
     controlError,
-    dismissControlError: () => setControlError(null),
     /** Every question on stage has been graded, so the host may move on. */
     canAdvance,
     isLastQuestion,
@@ -310,7 +289,7 @@ export function useHostSession(sessionId: string) {
       if (nextStep && !busy.current) nextStep.run();
     },
     /** Standings can go up on the big screen once the question is graded. */
-    canShowStandings: state.status === "ACTIVE" && canAdvance,
+    canShowStandings,
 
     /** Takes a player out of the session; their screen is told. */
     async removePlayer(participantId: number) {
@@ -323,7 +302,10 @@ export function useHostSession(sessionId: string) {
     },
 
     /** Cuts the big screen between the question and the standings. */
-    async setScene(scene: StageScene) {
+    async toggleStandings() {
+      if (!canShowStandings) return;
+      const scene: StageScene =
+        state.scene === "STANDINGS" ? "QUESTION" : "STANDINGS";
       dispatch({ type: "SCENE", scene });
       try {
         await sessionsApi.setScene(sessionId, scene);

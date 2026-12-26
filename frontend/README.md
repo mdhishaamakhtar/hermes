@@ -97,7 +97,23 @@ bun run dev
 bun run build
 bun run lint
 bun run format
+bun run test
 ```
+
+### Browser tests
+
+`e2e/` drives the production build against the real backend with Playwright. From the repository root:
+
+```bash
+docker-compose up -d postgres redis
+(cd backend && ./mvnw package -DskipTests)
+cd frontend
+bunx playwright install chromium
+bun run e2e:build
+bun run e2e
+```
+
+Playwright starts the backend and the frontend itself, or uses whatever already answers on ports 8080 and 3000.
 
 ---
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState, type KeyboardEvent, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import {
   AnimatePresence,
   motion,
@@ -51,13 +51,8 @@ const blockKey = (block: QuizBlock) =>
     ? `question-${block.question.id}`
     : `passage-${block.passage.id}`;
 
-export function QuizEditorClient({
-  eventId,
-  quizId,
-}: {
-  eventId: string;
-  quizId: string;
-}) {
+export function QuizEditorClient() {
+  const { id: eventId, qid: quizId } = useParams<{ id: string; qid: string }>();
   const router = useRouter();
   const editor = useQuizEditor(quizId);
   const { quiz, runningSession } = editor;
@@ -140,6 +135,7 @@ export function QuizEditorClient({
       router.push(`/session/${sessionId}/host`);
     } catch (err) {
       setLaunchError(describeError(err, "Couldn't open a lobby."));
+    } finally {
       setLaunching(false);
     }
   };

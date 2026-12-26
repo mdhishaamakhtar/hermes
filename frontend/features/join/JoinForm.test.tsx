@@ -4,10 +4,13 @@ import { sessionsApi } from "@/features/session/session-api";
 import { HermesError } from "@/lib/api";
 import { getStoredRejoinToken, storePlayer } from "@/lib/session-storage";
 import { rejoined } from "@/test/session-fixtures";
-import { JoinForm } from "./JoinForm";
+import { JoinForm, RunningSessionBanner } from "./JoinForm";
 
 const push = vi.fn();
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push }),
+  useSearchParams: () => new URLSearchParams(),
+}));
 
 beforeEach(() => push.mockClear());
 
@@ -27,7 +30,7 @@ it("joins, remembers the player, and opens the session", async () => {
     rejoinToken: "tok",
     sessionId: 9,
   });
-  render(<JoinForm initialCode="" />);
+  render(<JoinForm />);
   submit("k7q-2xm", "Ada");
   await waitFor(() => expect(push).toHaveBeenCalledWith("/session/9/play"));
   expect(sessionsApi.join).toHaveBeenCalledWith("K7Q2XM", "Ada");
@@ -38,7 +41,7 @@ it("goes back in as the same player instead of adding a second one", async () =>
   storePlayer(9, "tok", "Ada", "K7Q2XM");
   const join = vi.spyOn(sessionsApi, "join");
   vi.spyOn(sessionsApi, "rejoin").mockResolvedValue(rejoined(7));
-  render(<JoinForm initialCode="" />);
+  render(<JoinForm />);
   submit("K7Q2XM", "Ada");
   await waitFor(() => expect(push).toHaveBeenCalledWith("/session/9/play"));
   expect(join).not.toHaveBeenCalled();
@@ -54,7 +57,7 @@ it("joins afresh when the remembered player is gone", async () => {
     rejoinToken: "new",
     sessionId: 9,
   });
-  render(<JoinForm initialCode="" />);
+  render(<JoinForm />);
   submit("K7Q2XM", "Ada");
   await waitFor(() => expect(push).toHaveBeenCalledWith("/session/9/play"));
   expect(getStoredRejoinToken(9)).toBe("new");
@@ -66,13 +69,13 @@ it("offers the session still running, not whichever is stored first", async () =
   vi.spyOn(sessionsApi, "rejoin").mockImplementation(async (id) =>
     rejoined(7, { status: String(id) === "12" ? "ACTIVE" : "ENDED" }),
   );
-  render(<JoinForm initialCode="" />);
+  render(<RunningSessionBanner />);
   const link = await screen.findByRole("link", { name: "Rejoin" });
   expect(link.getAttribute("href")).toBe("/session/12/play");
 });
 
 it("says which field is wrong", async () => {
-  render(<JoinForm initialCode="" />);
+  render(<JoinForm />);
   fireEvent.click(screen.getByRole("button", { name: "Join session" }));
   expect(
     await screen.findByText("Enter all six characters of the code."),

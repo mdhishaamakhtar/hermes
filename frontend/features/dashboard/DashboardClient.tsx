@@ -14,6 +14,7 @@ import { TextAreaField, TextField } from "@/components/ui/Field";
 import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/components/ui/Toast";
 import { eventsApi } from "@/features/events/events-api";
+import { NewQuizForm } from "@/features/quizzes/NewQuizForm";
 import { quizApi } from "@/features/quizzes/quiz-api";
 import { describeError } from "@/lib/api";
 import { countLabel, formatDate } from "@/lib/format";
@@ -76,6 +77,7 @@ export function DashboardClient() {
       router.push(editorHref(sample));
     } catch (err) {
       toast.error(describeError(err, "Couldn't add the sample quiz."));
+    } finally {
       setSampling(false);
     }
   };
@@ -124,8 +126,12 @@ export function DashboardClient() {
           <NewQuizForm
             key="new-quiz"
             onCancel={() => setComposing(null)}
-            onCreated={(quiz) => {
+            submitLabel="Create quiz"
+            placeholder="Friday trivia: round one"
+            create={async (title) => {
+              const quiz = await quizApi.create(title);
               refresh();
+              setComposing(null);
               router.push(editorHref(quiz));
             }}
           />
@@ -211,7 +217,11 @@ export function DashboardClient() {
             <NewEventForm
               key="new-event"
               onCancel={() => setComposing(null)}
-              onCreated={(created) => router.push(`/events/${created.id}`)}
+              onCreated={(created) => {
+                refresh();
+                setComposing(null);
+                router.push(`/events/${created.id}`);
+              }}
             />
           )}
         </AnimatePresence>
@@ -255,60 +265,6 @@ export function DashboardClient() {
         onConfirm={deleteTarget}
       />
     </Page>
-  );
-}
-
-function NewQuizForm({
-  onCreated,
-  onCancel,
-}: {
-  onCreated: (quiz: { id: number; eventId: number }) => void;
-  onCancel: () => void;
-}) {
-  const [title, setTitle] = useState("");
-
-  const [error, submit, pending] = useActionState<string | null>(async () => {
-    const trimmed = title.trim();
-    if (!trimmed) return "Give the quiz a title.";
-    try {
-      onCreated(await quizApi.create(trimmed));
-      return null;
-    } catch (err) {
-      return describeError(err, "Couldn't create the quiz.");
-    }
-  }, null);
-
-  return (
-    <motion.form
-      {...rise}
-      action={submit}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onCancel();
-      }}
-      className="mb-8 border border-border bg-surface p-5 sm:p-6"
-    >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <TextField
-          label="Quiz title"
-          name="title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          maxLength={255}
-          placeholder="Friday trivia: round one"
-          error={error}
-          fieldClassName="flex-1"
-          autoFocus
-        />
-        <div className="flex gap-3 sm:pt-7">
-          <Button type="submit" variant="primary" pending={pending}>
-            {pending ? "Creating…" : "Create quiz"}
-          </Button>
-          <Button variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        </div>
-      </div>
-    </motion.form>
   );
 }
 

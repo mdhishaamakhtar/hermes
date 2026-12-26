@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { AnimatePresence, motion } from "motion/react";
+import { useState } from "react";
+import { useParams } from "next/navigation";
+import { AnimatePresence } from "motion/react";
 import useSWR from "swr";
 import { LoadError } from "@/components/LoadError";
 import { Page, PageHeader, PageHeaderSkeleton } from "@/components/Page";
@@ -9,13 +10,12 @@ import { ResourceRow, ResourceRowSkeleton } from "@/components/ResourceRow";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { TextField } from "@/components/ui/Field";
 import { LoadingRegion, Skeleton } from "@/components/ui/Skeleton";
 import { toast } from "@/components/ui/Toast";
 import { eventsApi } from "@/features/events/events-api";
+import { NewQuizForm } from "@/features/quizzes/NewQuizForm";
 import { quizApi } from "@/features/quizzes/quiz-api";
 import { describeError } from "@/lib/api";
-import { rise } from "@/lib/motion";
 import { byOrderIndex } from "@/lib/options";
 import type { EventSummary, QuizSummary } from "@/lib/types";
 import type { EventStandings } from "@/features/session/session-types";
@@ -23,7 +23,8 @@ import { formatNumber } from "@/lib/format";
 
 const CRUMBS = [{ href: "/dashboard", label: "Quizzes" }];
 
-export function EventClient({ eventId }: { eventId: string }) {
+export function EventClient() {
+  const { id: eventId } = useParams<{ id: string }>();
   const {
     data: event,
     error,
@@ -55,15 +56,18 @@ export function EventClient({ eventId }: { eventId: string }) {
   const nextOrderIndex =
     quizzes.reduce((max, quiz) => Math.max(max, quiz.orderIndex), 0) + 1;
 
+  // From the cached event, not this render's: two changes can overlap.
+  const patchQuizzes = (change: (quizzes: QuizSummary[]) => QuizSummary[]) =>
+    mutate(
+      (current) => current && { ...current, quizzes: change(current.quizzes) },
+      { revalidate: false },
+    );
+
   const deleteTarget = async () => {
     if (!target) return;
     await eventsApi.deleteQuiz(target.id);
-    await mutate(
-      {
-        ...event,
-        quizzes: event.quizzes.filter((quiz) => quiz.id !== target.id),
-      },
-      { revalidate: false },
+    await patchQuizzes((quizzes) =>
+      quizzes.filter((quiz) => quiz.id !== target.id),
     );
     toast.success(`Deleted "${target.title}"`);
   };
@@ -71,16 +75,10 @@ export function EventClient({ eventId }: { eventId: string }) {
   const duplicate = async (quiz: QuizSummary) => {
     try {
       const copy = await quizApi.duplicate(quiz.id);
-      await mutate(
-        {
-          ...event,
-          quizzes: [
-            ...event.quizzes,
-            { id: copy.id, title: copy.title, orderIndex: copy.orderIndex },
-          ],
-        },
-        { revalidate: false },
-      );
+      await patchQuizzes((quizzes) => [
+        ...quizzes,
+        { id: copy.id, title: copy.title, orderIndex: copy.orderIndex },
+      ]);
       toast.success(`Added "${copy.title}"`);
     } catch (err) {
       toast.error(describeError(err, "Couldn't duplicate the quiz."));
@@ -116,14 +114,15 @@ export function EventClient({ eventId }: { eventId: string }) {
           {composing && (
             <NewQuizForm
               key="new-quiz"
-              eventId={eventId}
-              orderIndex={nextOrderIndex}
+              submitLabel="Add quiz"
+              placeholder="Round one: general knowledge"
               onCancel={() => setComposing(false)}
-              onCreated={(created) => {
-                void mutate(
-                  { ...event, quizzes: [...event.quizzes, created] },
-                  { revalidate: false },
-                );
+              create={async (title) => {
+                const created = await eventsApi.createQuiz(eventId, {
+                  title,
+                  orderIndex: nextOrderIndex,
+                });
+                await patchQuizzes((quizzes) => [...quizzes, created]);
                 setComposing(false);
               }}
             />
@@ -178,66 +177,6 @@ export function EventClient({ eventId }: { eventId: string }) {
         onConfirm={deleteTarget}
       />
     </Page>
-  );
-}
-
-function NewQuizForm({
-  eventId,
-  orderIndex,
-  onCreated,
-  onCancel,
-}: {
-  eventId: string;
-  orderIndex: number;
-  onCreated: (quiz: QuizSummary) => void;
-  onCancel: () => void;
-}) {
-  const [title, setTitle] = useState("");
-
-  const [error, submit, pending] = useActionState<string | null>(async () => {
-    const trimmed = title.trim();
-    if (!trimmed) return "Give the quiz a title.";
-    try {
-      onCreated(
-        await eventsApi.createQuiz(eventId, { title: trimmed, orderIndex }),
-      );
-      return null;
-    } catch (err) {
-      return describeError(err, "Couldn't create the quiz.");
-    }
-  }, null);
-
-  return (
-    <motion.form
-      {...rise}
-      action={submit}
-      onKeyDown={(event) => {
-        if (event.key === "Escape") onCancel();
-      }}
-      className="mb-6 border border-border bg-surface p-5 sm:p-6"
-    >
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-        <TextField
-          label="Quiz title"
-          name="title"
-          value={title}
-          onChange={(event) => setTitle(event.target.value)}
-          maxLength={255}
-          placeholder="Round one: general knowledge"
-          error={error}
-          fieldClassName="flex-1"
-          autoFocus
-        />
-        <div className="flex gap-3 sm:pt-7">
-          <Button type="submit" variant="primary" pending={pending}>
-            {pending ? "Adding…" : "Add quiz"}
-          </Button>
-          <Button variant="ghost" onClick={onCancel}>
-            Cancel
-          </Button>
-        </div>
-      </div>
-    </motion.form>
   );
 }
 

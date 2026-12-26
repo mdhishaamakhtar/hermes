@@ -31,6 +31,7 @@ export function RunAgainButton({
           router.push(`/session/${session.id}/host`);
         } catch (err) {
           toast.error(describeError(err, "Couldn't open a new lobby."));
+        } finally {
           setPending(false);
         }
       }}

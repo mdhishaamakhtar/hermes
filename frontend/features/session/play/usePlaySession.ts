@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useReducer, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { describeError, errorStatus, HermesError } from "@/lib/api";
 import { forgetPlayer } from "@/lib/session-storage";
+import { useResyncOnReturn, useTopic } from "../live-hooks";
 import { createLiveSync } from "../live-sync";
 import { numberKeyed } from "../session-state";
 import { sessionsApi } from "../session-api";
@@ -59,7 +60,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
   const edits = useRef(0);
   /** The edit count at each question's latest local change. */
   const touched = useRef(new Map<number, number>());
-  const redirected = useRef(false);
 
   // The loader reads refs, but only when a resync runs, never while rendering:
   // createLiveSync keeps it and calls it later.
@@ -106,16 +106,19 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     touched.current.set(questionId, edits.current);
   };
 
-  const { subscribe, unsubscribe, publish, connected } = useStompClient({
+  const stomp = useStompClient({
     onConnect: () => void live.resync(),
   });
 
-  const onMessage = useEffectEvent((message: SessionMessage) => {
-    const action = toAction(message);
-    if (action) live.event(action);
-  });
-
-  const onAck = useEffectEvent((ack: AnswerAckMsg) => {
+  useTopic<SessionMessage>(
+    stomp,
+    `/topic/session.${sessionId}.question`,
+    (message) => {
+      const action = toAction(message);
+      if (action) live.event(action);
+    },
+  );
+  useTopic<AnswerAckMsg>(stomp, "/user/queue/answers", (ack) => {
     const waiting = acks.current.get(ack.clientRequestId);
     if (!waiting) return;
     window.clearTimeout(waiting.timeout);
@@ -126,19 +129,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
         : { ok: false, timedOut: false, message: ack.message },
     );
   });
-
-  useEffect(() => {
-    // Players cannot subscribe to analytics; the backend repeats joins and
-    // answer counts on the question topic for them.
-    const questionTopic = `/topic/session.${sessionId}.question`;
-    const ackQueue = "/user/queue/answers";
-    subscribe(questionTopic, (body) => onMessage(body as SessionMessage));
-    subscribe(ackQueue, (body) => onAck(body as AnswerAckMsg));
-    return () => {
-      unsubscribe(questionTopic);
-      unsubscribe(ackQueue);
-    };
-  }, [sessionId, subscribe, unsubscribe]);
 
   // Settle every outstanding wait when the screen goes away.
   useEffect(() => {
@@ -152,29 +142,14 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     };
   }, []);
 
-  // Mobile browsers suspend sockets in the background; resync over REST the
-  // moment the player returns, before STOMP has even reconnected.
-  const resync = useEffectEvent(() => void live.resync());
-  useEffect(() => {
-    resync();
-    const onVisible = () => {
-      if (document.visibilityState === "visible") resync();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", resync);
-    return () => {
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", resync);
-    };
-  }, []);
+  useResyncOnReturn(() => void live.resync());
 
   useEffect(() => {
     if (state.removed) forgetPlayer(sessionId);
   }, [sessionId, state.removed]);
 
   useEffect(() => {
-    if (state.status !== "ENDED" || redirected.current) return;
-    redirected.current = true;
+    if (state.status !== "ENDED") return;
     router.replace(`/session/${sessionId}/results`);
   }, [router, sessionId, state.status]);
 
@@ -215,7 +190,7 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
           const requestId = newRequestId();
           const ack = awaitAck(requestId);
           dispatch({ type: "SYNC", status: "saving" });
-          publish(`/app/session/${sessionId}/answer`, {
+          stomp.publish(`/app/session/${sessionId}/answer`, {
             rejoinToken,
             questionId,
             selectedOptionIds: selection,
@@ -318,7 +293,7 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
 
       const requestId = newRequestId();
       const ack = awaitAck(requestId);
-      publish(`/app/session/${sessionId}/lock-in`, {
+      stomp.publish(`/app/session/${sessionId}/lock-in`, {
         rejoinToken,
         questionId,
         clientRequestId: requestId,
@@ -376,7 +351,7 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
 
   return {
     ...state,
-    connected,
+    connected: stomp.connected,
     loadError: state.hydrated ? null : loadError,
     retry: () => void live.resync(),
     lockPending,

@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 export const siteConfig = {
   name: "Hermes",
   tagline: "Live quizzes, run like a broadcast",
@@ -18,6 +20,8 @@ export const siteConfig = {
   ],
 } as const;
 
+export const defaultTitle = `${siteConfig.name} | ${siteConfig.tagline}`;
+
 function normalizeUrl(value: string) {
   if (!value) return siteConfig.url;
   return value.startsWith("http://") || value.startsWith("https://")
@@ -37,4 +41,48 @@ export function getSiteUrl() {
 
 export function absoluteUrl(path = "/") {
   return new URL(path, getSiteUrl()).toString();
+}
+
+/**
+ * What a public page says about itself to search engines and link previews.
+ * Each names its own address: inheriting the homepage's would tell a search
+ * engine that the page is a copy of it.
+ */
+export function pageMetadata({
+  path,
+  title,
+  description = siteConfig.description,
+}: {
+  path: string;
+  title?: string;
+  description?: string;
+}): Metadata {
+  const fullTitle = title ? `${title} | ${siteConfig.name}` : defaultTitle;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: {
+      type: "website",
+      url: absoluteUrl(path),
+      siteName: siteConfig.name,
+      title: fullTitle,
+      description,
+      locale: "en_US",
+      images: [
+        {
+          url: absoluteUrl("/opengraph-image"),
+          width: 1200,
+          height: 630,
+          alt: siteConfig.ogImageAlt,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: fullTitle,
+      description,
+      images: [absoluteUrl("/twitter-image")],
+    },
+  };
 }

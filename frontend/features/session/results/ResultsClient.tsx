@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useParams } from "next/navigation";
 import { motion } from "motion/react";
 import useSWR from "swr";
 import { LoadError } from "@/components/LoadError";
@@ -21,22 +22,39 @@ import type { MyResults } from "../session-types";
 import { drawShareCard, scoredCount } from "./share-card";
 
 /** A player's own results. Their rejoin token on this device is the key. */
-export function ResultsClient({ sessionId }: { sessionId: string }) {
+export function ResultsClient() {
+  const { id } = useParams<{ id: string }>();
   const isClient = useIsClient();
+  if (!isClient) return <ResultsLoading />;
   return (
     <>
-      <TopBar>
-        <ButtonLink
-          href="/join"
-          variant="ghost"
-          size="sm"
-          className="ghost-flush-end"
-        >
-          Join another session
-        </ButtonLink>
-      </TopBar>
-      {isClient ? <Results sessionId={sessionId} /> : <ResultsSkeleton />}
+      <ResultsBar />
+      <Results sessionId={id} />
     </>
+  );
+}
+
+export function ResultsLoading() {
+  return (
+    <>
+      <ResultsBar />
+      <ResultsSkeleton />
+    </>
+  );
+}
+
+function ResultsBar() {
+  return (
+    <TopBar>
+      <ButtonLink
+        href="/join"
+        variant="ghost"
+        size="sm"
+        className="ghost-flush-end"
+      >
+        Join another session
+      </ButtonLink>
+    </TopBar>
   );
 }
 

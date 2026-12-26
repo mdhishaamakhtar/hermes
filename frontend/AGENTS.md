@@ -15,6 +15,7 @@ Always run linting and formatting before considering work complete:
 ```bash
 bun run lint
 bun run format
+bun run test
 ```
 
-Both must exit cleanly (no errors) before committing.
+All must exit cleanly (no errors) before committing.

@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useSWRConfig } from "swr";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -21,7 +21,7 @@ interface LoginResponse {
  * Store the new token, drop anything cached under the previous account, and
  * go where the organiser was headed before login interrupted them.
  */
-function useSignIn(next: string | null) {
+function useSignIn() {
   const router = useRouter();
   const { mutate } = useSWRConfig();
   return async (email: string, password: string) => {
@@ -32,6 +32,7 @@ function useSignIn(next: string | null) {
     );
     setStoredAuthToken(token);
     await mutate(() => true, undefined, { revalidate: false });
+    const next = new URLSearchParams(window.location.search).get("next");
     router.replace(safeReturnPath(next));
   };
 }
@@ -44,6 +45,46 @@ function AuthHeading({ title, lead }: { title: string; lead: string }) {
       </h1>
       <p className="mt-2 text-muted">{lead}</p>
     </div>
+  );
+}
+
+/**
+ * To the other form, still headed for the page login interrupted. Only this
+ * link needs the address, so only it waits for it; the form is ready at once.
+ */
+function SwitchLink(props: { href: string; children: string }) {
+  return (
+    <Suspense fallback={<SwitchAnchor {...props} />}>
+      <SwitchWithNext {...props} />
+    </Suspense>
+  );
+}
+
+function SwitchWithNext({
+  href,
+  children,
+}: {
+  href: string;
+  children: string;
+}) {
+  const next = useSearchParams().get("next");
+  return (
+    <SwitchAnchor
+      href={next ? `${href}?next=${encodeURIComponent(next)}` : href}
+    >
+      {children}
+    </SwitchAnchor>
+  );
+}
+
+function SwitchAnchor({ href, children }: { href: string; children: string }) {
+  return (
+    <Link
+      href={href}
+      className="font-medium text-accent transition-colors hover:text-accent-hover"
+    >
+      {children}
+    </Link>
   );
 }
 
@@ -61,8 +102,8 @@ function PlayerNote() {
   );
 }
 
-export function LoginForm({ next }: { next: string | null }) {
-  const signIn = useSignIn(next);
+export function LoginForm() {
+  const signIn = useSignIn();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
@@ -79,10 +120,6 @@ export function LoginForm({ next }: { next: string | null }) {
         : describeError(err, "Couldn't sign you in.");
     }
   }, null);
-
-  const registerHref = next
-    ? `/auth/register?next=${encodeURIComponent(next)}`
-    : "/auth/register";
 
   return (
     <>
@@ -122,12 +159,7 @@ export function LoginForm({ next }: { next: string | null }) {
       <div className="mt-8 border-t border-border pt-6">
         <p className="text-sm text-muted">
           New to Hermes?{" "}
-          <Link
-            href={registerHref}
-            className="font-medium text-accent transition-colors hover:text-accent-hover"
-          >
-            Create a host account
-          </Link>
+          <SwitchLink href="/auth/register">Create a host account</SwitchLink>
         </p>
         <PlayerNote />
       </div>
@@ -139,9 +171,9 @@ type RegisterErrors = Partial<
   Record<"name" | "email" | "password" | "form", string>
 >;
 
-export function RegisterForm({ next }: { next: string | null }) {
+export function RegisterForm() {
   const router = useRouter();
-  const signIn = useSignIn(next);
+  const signIn = useSignIn();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -176,10 +208,6 @@ export function RegisterForm({ next }: { next: string | null }) {
     }
     return {};
   }, {});
-
-  const loginHref = next
-    ? `/auth/login?next=${encodeURIComponent(next)}`
-    : "/auth/login";
 
   return (
     <>
@@ -231,12 +259,7 @@ export function RegisterForm({ next }: { next: string | null }) {
       <div className="mt-8 border-t border-border pt-6">
         <p className="text-sm text-muted">
           Already have an account?{" "}
-          <Link
-            href={loginHref}
-            className="font-medium text-accent transition-colors hover:text-accent-hover"
-          >
-            Sign in
-          </Link>
+          <SwitchLink href="/auth/login">Sign in</SwitchLink>
         </p>
         <PlayerNote />
       </div>

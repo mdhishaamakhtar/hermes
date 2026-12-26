@@ -14,6 +14,7 @@ import {
   statsFromSnapshot,
   stopCountdown,
   type Countdown,
+  type StagePassage,
 } from "../session-state";
 import type {
   AnswerRevealMsg,
@@ -29,7 +30,6 @@ import type {
   ScoringRules,
   StageScene,
 } from "../session-types";
-import type { StagePassage } from "../host/host-state";
 
 export interface PlayQuestion {
   id: number;

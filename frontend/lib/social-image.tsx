@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { cacheLife } from "next/cache";
 import { ImageResponse } from "next/og";
 import { getSiteUrl, siteConfig } from "@/lib/site";
 
@@ -9,10 +10,14 @@ export const socialImageAlt = siteConfig.ogImageAlt;
 // Satori reads WOFF but not the WOFF2 that next/font serves, and it cannot
 // drive a variable width axis, so the social image loads static instances
 // from @fontsource. Archivo Narrow stands in for the app's narrowed Archivo.
-function font(pkg: string, file: string) {
-  return readFile(
+async function font(pkg: string, file: string) {
+  // Cached so the image is drawn at build time, not on every request.
+  "use cache";
+  cacheLife("max");
+  const bytes = await readFile(
     join(process.cwd(), "node_modules/@fontsource", pkg, "files", file),
   );
+  return new Uint8Array(bytes).buffer;
 }
 
 /*

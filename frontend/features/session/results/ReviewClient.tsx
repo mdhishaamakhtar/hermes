@@ -1,5 +1,6 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { LoadError } from "@/components/LoadError";
 import { Page, PageHeader, PageHeaderSkeleton } from "@/components/Page";
@@ -17,7 +18,8 @@ import { Insights, PlayersTable } from "./ResultsDetail";
 import { RunAgainButton } from "./RunAgain";
 
 /** A finished session, reviewed from the organiser's side at any later time. */
-export function ReviewClient({ sessionId }: { sessionId: string }) {
+export function ReviewClient() {
+  const { id: sessionId } = useParams<{ id: string }>();
   const {
     data: results,
     error,

@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
+import { cacheLife } from "next/cache";
 import { absoluteUrl } from "@/lib/site";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  "use cache";
+  cacheLife("max");
   const now = new Date();
 
   return [

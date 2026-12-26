@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FreshOnVisit } from "@/components/FreshOnVisit";
 import { DashboardClient } from "@/features/dashboard/DashboardClient";
 
 export const metadata: Metadata = {
@@ -6,5 +7,9 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardPage() {
-  return <DashboardClient />;
+  return (
+    <FreshOnVisit>
+      <DashboardClient />
+    </FreshOnVisit>
+  );
 }

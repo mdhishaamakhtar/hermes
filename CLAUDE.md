@@ -30,6 +30,9 @@ bun run dev                # Dev server at http://localhost:3000
 bun run build              # Production build
 bun run lint               # ESLint auto-fix
 bun run format             # Prettier auto-fix
+bun run test               # Unit tests (Vitest)
+bun run e2e:build && bun run e2e   # Browser tests (Playwright) against the production build and
+                           # the real backend: needs postgres + redis up and the backend JAR built
 ```
 
 ## Architecture
@@ -47,8 +50,13 @@ LOBBY → ACTIVE → ENDED
 - **ENDED:** Leaderboard shown; results available for review.
 
 ### Authentication
-- **Organizers** authenticate with JWT, stored in `localStorage` as `hermes_token` and mirrored in a same-name cookie that only `frontend/proxy.ts` reads: it sends signed-out requests for organiser routes to `/auth/login?next=…` and signed-in visits to `/auth/*` to the dashboard. Both are written/cleared together via `frontend/lib/auth.ts`. A ky `beforeRequest` hook (`frontend/lib/api.ts`) attaches the token; player calls pass `skipAuth`. A 401 on an authenticated request clears the token and notifies `OrganiserShell`, which drops the SWR cache and routes to login; after signing in the organiser returns to the page they were on. Validated on STOMP handshake via `StompChannelInterceptor`.
-- **Participants** are anonymous. They receive a rejoin token on `POST /api/sessions/join`, stored in `localStorage` as `hermes_rejoin_{sessionId}`.
+- **Organizers** authenticate with JWT, stored in `localStorage` as `hermes_token` and mirrored in a same-name cookie that only `frontend/proxy.ts` reads: it sends signed-out requests for organiser routes to `/auth/login?next=…` and signed-in visits to `/auth/*` to the dashboard. Both are written/cleared together via `frontend/lib/auth.ts`. A ky `beforeRequest` hook (`frontend/lib/api.ts`) attaches the token; player calls pass `skipAuth`. A 401 on an authenticated request clears the token and notifies `useOrganiserGuard` (used by `OrganiserShell` and the host's live screens), which leaves for login with a full page load so nothing of the old account stays in memory; after signing in the organiser returns to the page they were on. Validated on STOMP handshake via `StompChannelInterceptor`.
+- **Participants** are anonymous. They receive a rejoin token on `POST /api/sessions/join`, stored in `localStorage` as `hermes_rejoin_{sessionId}`. Entering the code of a session the device is already in resumes that player rather than joining again.
+
+### Rendering
+The app runs with Cache Components and Partial Prefetching: every route is a prerendered shell that links prefetch, and data loads from the API in the browser. Two rules keep navigation instant and correct:
+- Pages read `params`/`searchParams` with `useParams`/`useSearchParams` in client components, never by awaiting them in a server page. `e2e/navigation.spec.ts` fails if a click has to wait for the Next server.
+- Next keeps recent pages alive, hidden, with their state. Pages wrap their content in `FreshOnVisit` so a link opens them clean while Back restores them; reset pending flags after `router.push`, and never query the whole document for an element.
 
 ### WebSocket Communication (STOMP)
 - **Broker mode:** `STOMP_BROKER_MODE` selects `simple` (default, in-process, no external
@@ -56,7 +64,7 @@ LOBBY → ACTIVE → ENDED
   The simple broker keeps subscriptions in the process holding the WebSocket, so it is correct
   for a single instance only — running more than one replica requires `relay`.
 - **Endpoint:** `/ws-hermes`
-- **Client → Server:** `/app/session/{sessionId}/answer` (submit or change an answer) and `/app/session/{sessionId}/lock-in`; both have HTTP fallbacks the player uses when no acknowledgement arrives within 2s. `StompChannelInterceptor` refuses a client SEND to anything outside `/app/**`, so clients cannot publish to topics
+- **Client → Server:** `/app/session/{sessionId}/answer` (submit or change an answer) and `/app/session/{sessionId}/lock-in`; both have HTTP fallbacks the player uses when no acknowledgement arrives within 2s. `StompChannelInterceptor` refuses a client SEND to anything outside `/app/**`, so clients cannot publish to topics. Frames from one client are handled in the order they arrive, so the last answer sent is the one kept
 - **Server → Client subscriptions:**
   - `/topic/session.{sessionId}.question` — lifecycle events (`QUESTION_DISPLAYED`, `PASSAGE_DISPLAYED`, `TIMER_START`, `QUESTION_FROZEN`, `PASSAGE_FROZEN`, `QUESTION_REVIEWED`, `SCORING_CORRECTED`, `SESSION_END`), plus `PARTICIPANT_JOINED`, `ANSWER_UPDATE`, `ANSWER_REVEAL` and `PARTICIPANT_LEADERBOARD` repeated for players
   - `/topic/session.{sessionId}.analytics` — answer counts, `LEADERBOARD_UPDATE`, and `SESSION_END` with final standings (organizer only)
@@ -97,10 +105,14 @@ Live screens mix REST snapshots with STOMP events through `frontend/features/ses
 | `lib/auth.ts` | Auth token storage (localStorage + cookie) and the safe post-login redirect |
 | `lib/session-storage.ts` | Device storage: rejoin tokens, player names, hosts' join codes |
 | `components/Providers.tsx` | SWR config (capped retries, none on 401/403/404), reduced-motion handling, toasts |
-| `components/OrganiserShell.tsx` | Organiser top bar, sign-out, and expired-token handling |
+| `components/OrganiserShell.tsx` | Organiser top bar and sign-out |
+| `features/auth/organiser-session.ts` | Signing out, and what happens when the organiser's token dies |
 | `features/session/useStompClient.ts` | STOMP connection, subscription replay, queued publishes, dead-socket detection on tab return |
 | `features/session/live-sync.ts` | Ordering of REST snapshots against live events (coalesced resyncs, in-flight event replay) |
 | `features/session/{host,play}/` | Each side's reducer (`*-state.ts`), hook (`use*Session.ts`), and screens |
+| `features/session/screen/` | The big screen, driven by the host's session hook |
+| `features/session/live-hooks.ts` | What both sides share: topic subscriptions and resync on return |
+| `features/session/useSecondsLeft.ts` | The clock: seconds to the countdown's deadline, rendered only where shown |
 | `app/globals.css` | Design tokens and component classes (buttons, inputs, option tiles, dialogs) |
 | `lib/motion.ts` | Motion vocabulary, mirroring the CSS duration tokens |
 

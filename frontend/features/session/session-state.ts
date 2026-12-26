@@ -2,7 +2,15 @@
  * Pure helpers shared by the organiser and player session state machines,
  * and by every screen that lays out finished results.
  */
+import type { PassageTimerMode } from "@/lib/types";
 import type { QuestionStats } from "./session-types";
+
+/** The passage beside the questions on stage. */
+export interface StagePassage {
+  id: number;
+  text: string;
+  timerMode: PassageTimerMode;
+}
 
 /** JSON object keys arrive as strings; the id-keyed maps use numbers. */
 export function numberKeyed(

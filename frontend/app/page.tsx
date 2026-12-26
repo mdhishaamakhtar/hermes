@@ -4,7 +4,9 @@ import { TopBar } from "@/components/TopBar";
 import { ButtonLink } from "@/components/ui/Button";
 import { CodeEntry } from "@/features/landing/CodeEntry";
 import { DemoRound } from "@/features/landing/DemoRound";
-import { absoluteUrl, siteConfig } from "@/lib/site";
+import { absoluteUrl, pageMetadata, siteConfig } from "@/lib/site";
+
+export const metadata = pageMetadata({ path: "/" });
 
 const structuredData = {
   "@context": "https://schema.org",
