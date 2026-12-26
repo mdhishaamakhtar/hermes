@@ -10,7 +10,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:build": "EXPOSE_TESTING_API=1 next build && cp -r .next/static .next/standalone/.next/ && cp -r public .next/standalone/",
+    "e2e:serve": "EXPOSE_TESTING_API=1 PORT=3000 HOSTNAME=localhost node .next/standalone/server.js"
   },
   "dependencies": {
     "@fontsource/archivo-narrow": "5",
