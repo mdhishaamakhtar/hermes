@@ -1,12 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, type ReactNode } from "react";
-import { usePathname, useRouter } from "next/navigation";
-import useSWR, { useSWRConfig } from "swr";
+import type { ReactNode } from "react";
+import useSWR from "swr";
 import { TopBar } from "@/components/TopBar";
 import { Button } from "@/components/ui/Button";
-import { onUnauthorized } from "@/lib/api";
-import { clearStoredAuthToken, getStoredAuthToken } from "@/lib/auth";
+import { signOut, useOrganiserGuard } from "@/features/auth/organiser-session";
 
 interface Organiser {
   id: number;
@@ -14,41 +12,10 @@ interface Organiser {
   displayName: string;
 }
 
-/**
- * Everything behind the organiser login: the account bar, and what happens
- * when the session ends. proxy.ts turns away requests without the cookie;
- * this catches the rest — a token that expires mid-visit, or a page restored
- * from the router cache after signing out.
- */
+/** Everything behind the organiser login: the account bar, and the guard. */
 export function OrganiserShell({ children }: { children: ReactNode }) {
-  const router = useRouter();
-  const pathname = usePathname();
-  const { mutate } = useSWRConfig();
+  useOrganiserGuard();
   const { data: organiser } = useSWR<Organiser>("/api/auth/me");
-
-  // Drop every cached response so the next account on this browser starts
-  // clean, then navigate.
-  const leaveFor = (href: string) => {
-    void mutate(() => true, undefined, { revalidate: false });
-    router.replace(href);
-  };
-
-  const sendToLogin = useEffectEvent(() => {
-    leaveFor(`/auth/login?next=${encodeURIComponent(pathname)}`);
-  });
-
-  useEffect(() => {
-    if (!getStoredAuthToken()) {
-      sendToLogin();
-      return;
-    }
-    return onUnauthorized(() => sendToLogin());
-  }, []);
-
-  const signOut = () => {
-    clearStoredAuthToken();
-    leaveFor("/");
-  };
 
   return (
     <>

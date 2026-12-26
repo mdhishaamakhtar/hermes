@@ -3,6 +3,7 @@
  *   hermes_session_{id}  the join code of a session this organiser launched
  *   hermes_rejoin_{id}   a player's rejoin token, their identity in a session
  *   hermes_name_{id}     the name that player joined under
+ *   hermes_code_{id}     the code they joined with, to know them by it again
  *
  * Every access is guarded: storage can be disabled or full (some embedded
  * browsers, strict privacy modes), and that must degrade to "remembers
@@ -12,6 +13,7 @@
 const JOIN_CODE = "hermes_session_";
 const REJOIN_TOKEN = "hermes_rejoin_";
 const DISPLAY_NAME = "hermes_name_";
+const PLAYER_CODE = "hermes_code_";
 
 type SessionId = string | number;
 
@@ -59,30 +61,39 @@ export function storePlayer(
   sessionId: SessionId,
   rejoinToken: string,
   displayName: string,
+  joinCode: string,
 ) {
   write(`${REJOIN_TOKEN}${sessionId}`, rejoinToken);
   write(`${DISPLAY_NAME}${sessionId}`, displayName);
+  write(`${PLAYER_CODE}${sessionId}`, joinCode);
 }
 
 export function forgetPlayer(sessionId: SessionId) {
   remove(`${REJOIN_TOKEN}${sessionId}`);
   remove(`${DISPLAY_NAME}${sessionId}`);
+  remove(`${PLAYER_CODE}${sessionId}`);
 }
 
-/** Sessions this device has joined, newest key order not guaranteed. */
-export function listJoinedSessions(): Array<{
+export interface JoinedSession {
   sessionId: string;
   token: string;
-}> {
+  /** Null for a session joined before codes were remembered. */
+  joinCode: string | null;
+}
+
+/** Sessions this device has joined, newest first: session ids only go up. */
+export function listJoinedSessions(): JoinedSession[] {
   try {
     return Object.keys(localStorage)
       .filter((key) => key.startsWith(REJOIN_TOKEN))
       .flatMap((key) => {
         const token = localStorage.getItem(key);
+        const sessionId = key.slice(REJOIN_TOKEN.length);
         return token
-          ? [{ sessionId: key.slice(REJOIN_TOKEN.length), token }]
+          ? [{ sessionId, token, joinCode: read(`${PLAYER_CODE}${sessionId}`) }]
           : [];
-      });
+      })
+      .toSorted((a, b) => Number(b.sessionId) - Number(a.sessionId));
   } catch {
     return [];
   }

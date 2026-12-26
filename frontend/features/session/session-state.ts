@@ -76,42 +76,61 @@ export function patchStats(
 }
 
 /**
- * The running clock of a question. `run` changes whenever the server
- * (re)starts it, which restarts the draining bar from `startLeft`; `left`
- * ticks down locally for the digits in between.
+ * The running clock of a question, held as the moment it runs out rather
+ * than a number someone has to keep counting down: a throttled tab, a late
+ * tick or a re-render can't make it drift. `run` changes whenever the clock
+ * (re)starts, which restarts the draining bar.
  */
 export interface Countdown {
+  /** The question's full time, in seconds. */
   limit: number;
-  left: number;
-  startLeft: number;
+  /** When time runs out, in epoch milliseconds; 0 while nothing runs. */
+  endsAt: number;
   run: number;
 }
 
-export const IDLE_COUNTDOWN: Countdown = {
-  limit: 0,
-  left: 0,
-  startLeft: 0,
-  run: 0,
-};
+export const IDLE_COUNTDOWN: Countdown = { limit: 0, endsAt: 0, run: 0 };
 
+/**
+ * The server reports whole seconds, so two readings of one running clock can
+ * disagree by a rounding and a round trip. Within this they are the same clock.
+ */
+const SAME_CLOCK_MS = 1500;
+
+/**
+ * A clock with `left` seconds on it as of `at`. A reading that agrees with
+ * the clock already running changes nothing, so a routine resync never makes
+ * the digits or the bar jump.
+ */
 export function startCountdown(
   previous: Countdown,
   left: number,
   limit: number,
+  at: number,
 ): Countdown {
   const safeLeft = Math.max(0, left);
+  const endsAt = at + safeLeft * 1000;
+  if (
+    previous.endsAt > at &&
+    Math.abs(previous.endsAt - endsAt) <= SAME_CLOCK_MS
+  ) {
+    return previous;
+  }
   return {
     limit: Math.max(limit, safeLeft),
-    left: safeLeft,
-    startLeft: safeLeft,
+    endsAt,
     run: previous.run + 1,
   };
 }
 
-export function tickCountdown(countdown: Countdown): Countdown {
-  return countdown.left > 0
-    ? { ...countdown, left: countdown.left - 1 }
-    : countdown;
+/** The clock stopped: time ran out, the host ended it, or none has begun. */
+export function stopCountdown(countdown: Countdown): Countdown {
+  return { ...countdown, endsAt: 0 };
+}
+
+/** Whole seconds left at `now`, counting the one in progress. */
+export function secondsLeft(countdown: Countdown, now: number): number {
+  return Math.max(0, Math.ceil((countdown.endsAt - now) / 1000));
 }
 
 /** Consecutive questions from one passage, grouped for display. */

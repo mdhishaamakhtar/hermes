@@ -78,7 +78,12 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
         touched.current.forEach((at, questionId) => {
           if (at > since) keep.add(questionId);
         });
-        dispatch({ type: "REJOINED", response, keep: [...keep] });
+        dispatch({
+          type: "REJOINED",
+          response,
+          at: Date.now(),
+          keep: [...keep],
+        });
         setLoadError(null);
         return true;
       } catch (err) {
@@ -147,15 +152,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     };
   }, []);
 
-  useEffect(() => {
-    if (state.status !== "ACTIVE" || state.lifecycle !== "TIMED") return;
-    const interval = window.setInterval(
-      () => dispatch({ type: "TIMER_TICK" }),
-      1000,
-    );
-    return () => window.clearInterval(interval);
-  }, [state.status, state.lifecycle]);
-
   // Mobile browsers suspend sockets in the background; resync over REST the
   // moment the player returns, before STOMP has even reconnected.
   const resync = useEffectEvent(() => void live.resync());
@@ -201,6 +197,15 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     const running = syncing.current.get(questionId);
     if (running) return running;
 
+    // Off the unconfirmed list before the resync, or the snapshot would keep
+    // the very pick the server just refused.
+    const giveUp = (message: string) => {
+      wanted.current.delete(questionId);
+      syncing.current.delete(questionId);
+      fail(message);
+      return false;
+    };
+
     const loop = (async () => {
       try {
         for (;;) {
@@ -239,14 +244,10 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
                 selectedOptionIds: selection,
               });
             } catch (err) {
-              wanted.current.delete(questionId);
-              fail(describeError(err, "Your answer didn't save."));
-              return false;
+              return giveUp(describeError(err, "Your answer didn't save."));
             }
           } else if (!result.ok) {
-            wanted.current.delete(questionId);
-            fail(result.message ?? "Your answer didn't save.");
-            return false;
+            return giveUp(result.message ?? "Your answer didn't save.");
           }
 
           const latest = wanted.current.get(questionId);
@@ -397,7 +398,11 @@ function toAction(message: SessionMessage): PlayAction | null {
     case "PASSAGE_DISPLAYED":
       return { type: "PASSAGE_DISPLAYED", message };
     case "TIMER_START":
-      return { type: "TIMER_START", seconds: message.timeLimitSeconds };
+      return {
+        type: "TIMER_START",
+        seconds: message.timeLimitSeconds,
+        at: Date.now(),
+      };
     case "QUESTION_FROZEN":
       return { type: "FROZEN", questionId: message.questionId };
     case "PASSAGE_FROZEN":

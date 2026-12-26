@@ -18,7 +18,7 @@ import {
   scoringOptionIds,
   startCountdown,
   statsFromSnapshot,
-  tickCountdown,
+  stopCountdown,
   type Countdown,
 } from "../session-state";
 import type {
@@ -79,14 +79,13 @@ export interface HostState {
 }
 
 export type HostAction =
-  | { type: "SYNC"; sync: HostSessionSync }
+  | { type: "SYNC"; sync: HostSessionSync; at: number }
   | { type: "LOBBY"; lobby: LobbySnapshot }
   | { type: "STATUS"; status: SessionStatus }
   | { type: "RESULTS"; results: SessionResults }
   | { type: "QUESTION_DISPLAYED"; message: QuestionDisplayedMsg }
   | { type: "PASSAGE_DISPLAYED"; message: PassageDisplayedMsg }
-  | { type: "TIMER_START"; seconds: number }
-  | { type: "TIMER_TICK" }
+  | { type: "TIMER_START"; seconds: number; at: number }
   | { type: "FROZEN" }
   | {
       type: "REVIEWED";
@@ -135,6 +134,14 @@ function toStage(question: HostSyncQuestion): StageQuestion {
     options: byOrderIndex(question.options),
     poll: question.poll ?? false,
   };
+}
+
+/** Whether these are the questions already on stage, so not news. */
+function onStage(state: HostState, questionIds: number[]) {
+  return (
+    state.questions.length === questionIds.length &&
+    state.questions.every((question, i) => question.id === questionIds[i])
+  );
 }
 
 /** Fresh stats for questions arriving on stage, keeping any already known. */
@@ -190,8 +197,9 @@ export function hostReducer(state: HostState, action: HostAction): HostState {
                 state.countdown,
                 sync.timeLeftSeconds ?? 0,
                 limit || (sync.timeLeftSeconds ?? 0),
+                action.at,
               )
-            : { ...IDLE_COUNTDOWN, run: state.countdown.run },
+            : stopCountdown(state.countdown),
         stats: statsFromSnapshot(sync.questionStatsById),
         leaderboard: sync.leaderboard.length
           ? sync.leaderboard
@@ -224,6 +232,7 @@ export function hostReducer(state: HostState, action: HostAction): HostState {
 
     case "QUESTION_DISPLAYED": {
       const message = action.message;
+      if (onStage(state, [message.questionId])) return state;
       const question: StageQuestion = {
         id: message.questionId,
         number: message.questionIndex,
@@ -242,7 +251,7 @@ export function hostReducer(state: HostState, action: HostAction): HostState {
           : null,
         totalQuestions: message.totalQuestions,
         displayMode: message.effectiveDisplayMode,
-        countdown: { ...IDLE_COUNTDOWN, run: state.countdown.run },
+        countdown: stopCountdown(state.countdown),
         stats: withEmptyStats(state.stats, [question], true),
         scene: "QUESTION",
       };
@@ -258,6 +267,14 @@ export function hostReducer(state: HostState, action: HostAction): HostState {
         options: byOrderIndex(question.options),
         poll: question.poll ?? false,
       }));
+      if (
+        onStage(
+          state,
+          questions.map((question) => question.id),
+        )
+      ) {
+        return state;
+      }
       return {
         ...state,
         status: "ACTIVE",
@@ -270,7 +287,7 @@ export function hostReducer(state: HostState, action: HostAction): HostState {
         },
         totalQuestions: message.totalQuestions,
         displayMode: message.effectiveDisplayMode,
-        countdown: { ...IDLE_COUNTDOWN, run: state.countdown.run },
+        countdown: stopCountdown(state.countdown),
         stats: withEmptyStats(state.stats, questions, false),
         scene: "QUESTION",
       };
@@ -285,19 +302,15 @@ export function hostReducer(state: HostState, action: HostAction): HostState {
           state.countdown,
           action.seconds,
           action.seconds,
+          action.at,
         ),
       };
-
-    case "TIMER_TICK":
-      return state.countdown.left > 0
-        ? { ...state, countdown: tickCountdown(state.countdown) }
-        : state;
 
     case "FROZEN":
       return {
         ...state,
         lifecycle: "FROZEN",
-        countdown: { ...state.countdown, left: 0 },
+        countdown: stopCountdown(state.countdown),
       };
 
     case "REVIEWED":

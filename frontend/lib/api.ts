@@ -62,7 +62,7 @@ export function describeError(error: unknown, fallback: string): string {
 /*
  * A 401 on an authenticated call means the organiser's token died. The fetch
  * layer cannot navigate, so it clears the token and tells whoever registered;
- * Providers registers the handler that resets the cache and routes to login.
+ * useOrganiserGuard registers the handler that routes to login.
  */
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;

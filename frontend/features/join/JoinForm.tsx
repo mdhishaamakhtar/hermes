@@ -11,9 +11,9 @@ import { sessionsApi } from "@/features/session/session-api";
 import { describeError, errorStatus } from "@/lib/api";
 import { rise } from "@/lib/motion";
 import {
-  getStoredRejoinToken,
   listJoinedSessions,
   storePlayer,
+  type JoinedSession,
 } from "@/lib/session-storage";
 import { CODE_LENGTH, CodeInput, normalizeCode } from "./CodeInput";
 
@@ -21,29 +21,61 @@ const NAME_MAX = 30;
 
 type JoinErrors = Partial<Record<"code" | "name" | "form", string>>;
 
-/** A session this device already joined that is still running, if any. */
+/** How many remembered sessions to ask about; older ones are long over. */
+const RECENT = 5;
+
+/**
+ * Whether the server still knows this device's player in a session that has
+ * not ended. False for a finished session or an unknown player; any other
+ * failure is the connection's, and throws.
+ */
+async function stillPlaying({ sessionId, token }: JoinedSession) {
+  try {
+    const { status } = await sessionsApi.rejoin(sessionId, token);
+    return status !== "ENDED";
+  } catch (err) {
+    if (errorStatus(err) === 404) return false;
+    throw err;
+  }
+}
+
+/** The newest session this device joined that is still running, if any. */
 function useRunningSession() {
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    const [latest] = listJoinedSessions();
-    if (!latest) return;
-    sessionsApi
-      .rejoin(latest.sessionId, latest.token)
-      .then((response) => {
-        if (!cancelled && response.status !== "ENDED") {
-          setSessionId(latest.sessionId);
-        }
-      })
-      // An expired or unknown token simply means there is nothing to resume.
-      .catch(() => {});
+    const recent = listJoinedSessions().slice(0, RECENT);
+    void Promise.all(
+      // The banner is a shortcut: if the check fails, there is just no banner.
+      recent.map((session) => stillPlaying(session).catch(() => false)),
+    ).then((running) => {
+      if (!cancelled) {
+        setSessionId(recent[running.indexOf(true)]?.sessionId ?? null);
+      }
+    });
     return () => {
       cancelled = true;
     };
   }, []);
 
   return sessionId;
+}
+
+/**
+ * Gets this device into the session with `code`. A device already playing in
+ * it goes back in as the same player: joining again would leave the first one
+ * in the room, never answering, and orphan their score.
+ */
+async function enterSession(code: string, name: string) {
+  const known = listJoinedSessions().find(
+    (session) => session.joinCode === code,
+  );
+  if (known && (await stillPlaying(known))) return known.sessionId;
+
+  const joined = await sessionsApi.join(code, name);
+  storePlayer(joined.sessionId, joined.rejoinToken, name, code);
+  return joined.sessionId;
 }
 
 export function JoinForm({ initialCode }: { initialCode: string }) {
@@ -63,13 +95,8 @@ export function JoinForm({ initialCode }: { initialCode: string }) {
     if (Object.keys(invalid).length > 0) return invalid;
 
     try {
-      const joined = await sessionsApi.join(code, name.trim());
-      // A token already on this device is an existing player in this
-      // session; keep it, or their earlier answers would be orphaned.
-      if (!getStoredRejoinToken(joined.sessionId)) {
-        storePlayer(joined.sessionId, joined.rejoinToken, name.trim());
-      }
-      router.push(`/session/${joined.sessionId}/play`);
+      const sessionId = await enterSession(code, name.trim());
+      router.push(`/session/${sessionId}/play`);
       return {};
     } catch (err) {
       const status = errorStatus(err);

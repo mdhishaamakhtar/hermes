@@ -3,6 +3,7 @@
 import { useParams } from "next/navigation";
 import { LoadError } from "@/components/LoadError";
 import { TopBar } from "@/components/TopBar";
+import { useOrganiserGuard } from "@/features/auth/organiser-session";
 import { SessionLoading } from "@/features/session/components/SessionLoading";
 import { useClicker } from "@/features/session/host/useClicker";
 import { useHostSession } from "@/features/session/host/useHostSession";
@@ -17,6 +18,7 @@ import { useWakeLock } from "@/lib/wake-lock";
 
 export default function ScreenPage() {
   const { id } = useParams<{ id: string }>();
+  useOrganiserGuard();
   const session = useHostSession(id);
   useWakeLock(session.status !== "ENDED");
   useClicker(session.advance, true, () => {

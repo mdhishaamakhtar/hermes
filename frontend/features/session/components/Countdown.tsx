@@ -1,24 +1,26 @@
 "use client";
 
-import type { CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { formatClock } from "@/lib/format";
 import { spring } from "@/lib/motion";
 import type { Countdown as CountdownState } from "../session-state";
 import type { QuestionLifecycle } from "../session-types";
+import { useSecondsLeft } from "../useSecondsLeft";
 
 const NOT_STARTED = "–:––";
 
-function urgency(countdown: CountdownState, running: boolean) {
+function urgency(left: number, running: boolean) {
   if (!running) return "text-subtle";
-  if (countdown.left <= 5) return "text-tally";
-  if (countdown.left <= 10) return "text-warning";
+  if (left <= 5) return "text-tally";
+  if (left <= 10) return "text-warning";
   return "text-foreground";
 }
 
 /**
  * The question clock. Digits tick each second; in the last five they take
- * the tally's red and punch in on every tick, the one place the stage raises its voice.
+ * the tally's red and punch in on every tick, the one place the stage raises
+ * its voice.
  */
 export function CountdownClock({
   countdown,
@@ -29,29 +31,30 @@ export function CountdownClock({
   lifecycle: QuestionLifecycle;
   className?: string;
 }) {
+  const left = useSecondsLeft(countdown);
   const running = lifecycle === "TIMED";
-  const final = running && countdown.left > 0 && countdown.left <= 5;
+  const final = running && left > 0 && left <= 5;
   const label =
     lifecycle === "DISPLAYED"
       ? "Timer not started"
       : running
-        ? `${countdown.left} seconds left`
+        ? `${left} seconds left`
         : "Time's up";
 
   return (
     <span
       role="timer"
       aria-label={label}
-      className={`inline-block font-mono leading-none font-semibold tabular-nums transition-colors duration-(--duration-enter) ${urgency(countdown, running)} ${className}`}
+      className={`inline-block font-mono leading-none font-semibold tabular-nums transition-colors duration-(--duration-enter) ${urgency(left, running)} ${className}`}
     >
       <motion.span
-        key={final ? countdown.left : "steady"}
+        key={final ? left : "steady"}
         className="inline-block"
         initial={final ? { scale: 1.06 } : false}
         animate={{ scale: 1 }}
         transition={spring.tick}
       >
-        {lifecycle === "DISPLAYED" ? NOT_STARTED : formatClock(countdown.left)}
+        {lifecycle === "DISPLAYED" ? NOT_STARTED : formatClock(left)}
       </motion.span>
     </span>
   );
@@ -59,8 +62,8 @@ export function CountdownClock({
 
 /**
  * The draining bar. It runs as a CSS animation on the compositor, restarted
- * only when the server (re)starts the clock, so it stays smooth however busy
- * the page gets. With reduced motion it steps once a second instead.
+ * only when the clock itself (re)starts, so it stays smooth however busy the
+ * page gets. With reduced motion it steps once a second instead.
  */
 export function CountdownBar({
   countdown,
@@ -71,38 +74,37 @@ export function CountdownBar({
   lifecycle: QuestionLifecycle;
   className?: string;
 }) {
-  const reduceMotion = useReducedMotion();
   const running = lifecycle === "TIMED" && countdown.limit > 0;
-  const tone =
-    countdown.left <= 5
-      ? "bg-tally"
-      : countdown.left <= 10
-        ? "bg-warning"
-        : "bg-accent";
-
   return (
     <div
       aria-hidden
       className={`h-1 w-full overflow-hidden bg-border ${className}`}
     >
-      {running &&
-        (reduceMotion ? (
-          <div
-            className={`h-full origin-left transition-colors ${tone}`}
-            style={{ transform: `scaleX(${countdown.left / countdown.limit})` }}
-          />
-        ) : (
-          <div
-            key={countdown.run}
-            className={`h-full origin-left transition-colors duration-(--duration-enter) ${tone}`}
-            style={
-              {
-                "--drain-from": countdown.startLeft / countdown.limit,
-                animation: `drain ${countdown.startLeft}s linear forwards`,
-              } as CSSProperties
-            }
-          />
-        ))}
+      {running && <Drain key={countdown.run} countdown={countdown} />}
     </div>
+  );
+}
+
+function Drain({ countdown }: { countdown: CountdownState }) {
+  const reduceMotion = useReducedMotion();
+  const left = useSecondsLeft(countdown);
+  // Read once, on arrival: the animation carries it from there.
+  const [seconds] = useState(() =>
+    Math.max(0, (countdown.endsAt - Date.now()) / 1000),
+  );
+  const tone = left <= 5 ? "bg-tally" : left <= 10 ? "bg-warning" : "bg-accent";
+
+  return (
+    <div
+      className={`h-full origin-left transition-colors duration-(--duration-enter) ${tone}`}
+      style={
+        reduceMotion
+          ? { transform: `scaleX(${Math.min(1, left / countdown.limit)})` }
+          : ({
+              "--drain-from": Math.min(1, seconds / countdown.limit),
+              animation: `drain ${seconds}s linear forwards`,
+            } as CSSProperties)
+      }
+    />
   );
 }

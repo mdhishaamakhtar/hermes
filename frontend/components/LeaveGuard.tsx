@@ -39,6 +39,12 @@ export function useUnsavedChanges(dirty: boolean) {
   }, [dirty]);
 }
 
+/** Lets go of every unsaved change, so leaving no longer asks. */
+export function forgetUnsavedChanges() {
+  unsaved.clear();
+  emit();
+}
+
 /** Place once on a page whose forms use {@link useUnsavedChanges}. */
 export function LeaveGuard() {
   const guarding = useSyncExternalStore(
@@ -51,7 +57,9 @@ export function LeaveGuard() {
 
   useEffect(() => {
     if (!guarding) return;
-    const beforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (store.get()) event.preventDefault();
+    };
     // Capture phase on the document runs before the app's own link
     // handling, so a held link never starts navigating.
     const onClick = (event: MouseEvent) => {
@@ -97,8 +105,7 @@ export function LeaveGuard() {
       confirmLabel="Leave"
       onConfirm={() => {
         if (!leavingFor) return;
-        unsaved.clear();
-        emit();
+        forgetUnsavedChanges();
         router.push(leavingFor);
       }}
     />

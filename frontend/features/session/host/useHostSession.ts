@@ -105,7 +105,7 @@ export function useHostSession(sessionId: string) {
       ]);
       if (sync.status === "fulfilled") {
         snapshotStage.current = syncStage(sync.value);
-        dispatch({ type: "SYNC", sync: sync.value });
+        dispatch({ type: "SYNC", sync: sync.value, at: Date.now() });
       }
       if (lobby.status === "fulfilled") {
         dispatch({ type: "LOBBY", lobby: lobby.value });
@@ -160,15 +160,6 @@ export function useHostSession(sessionId: string) {
       unsubscribe(analyticsTopic);
     };
   }, [sessionId, subscribe, unsubscribe]);
-
-  useEffect(() => {
-    if (state.status !== "ACTIVE" || state.lifecycle !== "TIMED") return;
-    const interval = window.setInterval(
-      () => dispatch({ type: "TIMER_TICK" }),
-      1000,
-    );
-    return () => window.clearInterval(interval);
-  }, [state.status, state.lifecycle]);
 
   // Resync on arrival, and when the host comes back to the tab: timers drift
   // and messages can be missed while a laptop sleeps or the tab sits behind
@@ -377,7 +368,11 @@ function toAction(message: SessionMessage): HostAction | null {
     case "PASSAGE_DISPLAYED":
       return { type: "PASSAGE_DISPLAYED", message };
     case "TIMER_START":
-      return { type: "TIMER_START", seconds: message.timeLimitSeconds };
+      return {
+        type: "TIMER_START",
+        seconds: message.timeLimitSeconds,
+        at: Date.now(),
+      };
     case "QUESTION_FROZEN":
     case "PASSAGE_FROZEN":
       return { type: "FROZEN" };

@@ -10,7 +10,12 @@ import {
 import { Leaderboard } from "@/features/session/components/Leaderboard";
 import { StationClock, Tally } from "@/features/session/components/OnAir";
 import { QuestionSlate } from "@/features/session/components/Slate";
-import type { Countdown } from "@/features/session/session-state";
+import {
+  IDLE_COUNTDOWN,
+  startCountdown,
+  stopCountdown,
+  type Countdown,
+} from "@/features/session/session-state";
 import type {
   LeaderboardEntry,
   QuestionLifecycle,
@@ -57,8 +62,7 @@ interface DemoState {
 }
 
 type DemoAction =
-  | { type: "START_TIMER" }
-  | { type: "TICK" }
+  | { type: "START_TIMER"; at: number }
   | { type: "ANSWER"; option: number }
   | { type: "FREEZE" }
   | { type: "REVEAL"; gains: number[] }
@@ -67,7 +71,7 @@ type DemoAction =
 const INITIAL: DemoState = {
   round: 0,
   lifecycle: "DISPLAYED",
-  countdown: { limit: TIMER, left: TIMER, startLeft: TIMER, run: 0 },
+  countdown: IDLE_COUNTDOWN,
   counts: [0, 0, 0, 0],
   scores: [40, 30, 30, 20, 10, 0],
 };
@@ -76,7 +80,6 @@ const INITIAL: DemoState = {
 const STILL: DemoState = {
   ...INITIAL,
   lifecycle: "REVIEWING",
-  countdown: { ...INITIAL.countdown, left: 0 },
   counts: [4, 12, 5, 2],
 };
 
@@ -86,20 +89,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
       return {
         ...state,
         lifecycle: "TIMED",
-        countdown: {
-          limit: TIMER,
-          left: TIMER,
-          startLeft: TIMER,
-          run: state.countdown.run + 1,
-        },
-      };
-    case "TICK":
-      return {
-        ...state,
-        countdown: {
-          ...state.countdown,
-          left: Math.max(0, state.countdown.left - 1),
-        },
+        countdown: startCountdown(state.countdown, TIMER, TIMER, action.at),
       };
     case "ANSWER": {
       const answered = state.counts.reduce((sum, count) => sum + count, 0);
@@ -112,7 +102,7 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
       return {
         ...state,
         lifecycle: "FROZEN",
-        countdown: { ...state.countdown, left: 0 },
+        countdown: stopCountdown(state.countdown),
       };
     case "REVEAL":
       return {
@@ -126,7 +116,6 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         round: (state.round + 1) % ROUNDS.length,
         lifecycle: "DISPLAYED",
         counts: [0, 0, 0, 0],
-        countdown: { ...state.countdown, left: TIMER },
         // Loop the standings back before they drift too far apart.
         scores:
           state.round === ROUNDS.length - 1 ? INITIAL.scores : state.scores,
@@ -175,7 +164,6 @@ export function DemoRound() {
   const playing = inView && !reduceMotion;
   const state = reduceMotion ? STILL : live;
   const round = ROUNDS[state.round];
-  const timeUp = live.lifecycle === "TIMED" && live.countdown.left === 0;
 
   useEffect(() => {
     if (!playing) return;
@@ -184,24 +172,24 @@ export function DemoRound() {
       timers.push(window.setTimeout(run, ms));
 
     if (live.lifecycle === "DISPLAYED") {
-      later(PAUSE_MS.displayed, () => dispatch({ type: "START_TIMER" }));
+      later(PAUSE_MS.displayed, () =>
+        dispatch({ type: "START_TIMER", at: Date.now() }),
+      );
     } else if (live.lifecycle === "TIMED") {
-      // Freeze off the clock itself, so a pause mid-question resumes cleanly.
-      if (timeUp) {
-        later(250, () => dispatch({ type: "FREEZE" }));
-      } else {
-        const current = ROUNDS[live.round];
-        const tick = window.setInterval(() => dispatch({ type: "TICK" }), 1000);
-        const answer = window.setInterval(
-          () =>
-            dispatch({ type: "ANSWER", option: weightedPick(current.weights) }),
-          260,
-        );
-        return () => {
-          window.clearInterval(tick);
-          window.clearInterval(answer);
-        };
-      }
+      // Freeze off the clock's own deadline: a round left mid-question has
+      // simply run out by the time it is back on screen.
+      later(Math.max(0, live.countdown.endsAt - Date.now()) + 250, () =>
+        dispatch({ type: "FREEZE" }),
+      );
+      const { weights } = ROUNDS[live.round];
+      const answers = window.setInterval(
+        () => dispatch({ type: "ANSWER", option: weightedPick(weights) }),
+        260,
+      );
+      return () => {
+        timers.forEach(window.clearTimeout);
+        window.clearInterval(answers);
+      };
     } else if (live.lifecycle === "FROZEN") {
       later(PAUSE_MS.frozen, () =>
         dispatch({
@@ -215,7 +203,7 @@ export function DemoRound() {
       later(PAUSE_MS.reviewing, () => dispatch({ type: "NEXT" }));
     }
     return () => timers.forEach(window.clearTimeout);
-  }, [playing, live.lifecycle, live.round, timeUp]);
+  }, [playing, live.lifecycle, live.round, live.countdown.endsAt]);
 
   const answered = state.counts.reduce((sum, count) => sum + count, 0);
   const reviewed = state.lifecycle === "REVIEWING";

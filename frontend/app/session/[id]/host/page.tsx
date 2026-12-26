@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { useParams } from "next/navigation";
 import { LoadError } from "@/components/LoadError";
 import { TopBar } from "@/components/TopBar";
+import { useOrganiserGuard } from "@/features/auth/organiser-session";
 import { SessionLoading } from "@/features/session/components/SessionLoading";
 import {
   HostEnded,
@@ -15,6 +16,7 @@ import { useWakeLock } from "@/lib/wake-lock";
 
 export default function HostPage() {
   const { id } = useParams<{ id: string }>();
+  useOrganiserGuard();
   const session = useHostSession(id);
   useWakeLock(session.status !== "ENDED");
 

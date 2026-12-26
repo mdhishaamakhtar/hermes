@@ -77,10 +77,11 @@ export function commonWrongAnswer(
 /**
  * Guards a spreadsheet cell: quotes it when needed, and defuses text a
  * spreadsheet would run as a formula (player names are typed by anyone).
+ * Numbers are ours and pass as they are: a guarded -3 would arrive as text.
  */
 function cell(value: string | number): string {
   let text = String(value);
-  if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`;
+  if (typeof value === "string" && /^[=+\-@\t\r]/.test(text)) text = `'${text}`;
   return /[",\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 

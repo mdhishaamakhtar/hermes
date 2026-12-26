@@ -9,7 +9,11 @@ const AUTH_COOKIE_MAX_AGE = 60 * 60 * 24;
 
 export function getStoredAuthToken(): string | null {
   if (typeof window === "undefined") return null;
-  return localStorage.getItem(AUTH_COOKIE);
+  try {
+    return localStorage.getItem(AUTH_COOKIE);
+  } catch {
+    return null;
+  }
 }
 
 export function setStoredAuthToken(token: string) {
@@ -19,19 +23,26 @@ export function setStoredAuthToken(token: string) {
 
 export function clearStoredAuthToken() {
   if (typeof window === "undefined") return;
-  localStorage.removeItem(AUTH_COOKIE);
+  try {
+    localStorage.removeItem(AUTH_COOKIE);
+  } catch {
+    // Storage refused: there was never a token in it.
+  }
   document.cookie = `${AUTH_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
 }
 
+const HERE = "http://same.site";
+
 /**
- * Where to send an organiser after sign-in. Only same-site paths are honoured:
- * "//evil.example" and "https://…" fall back to the dashboard, so the login
- * page can never be used as an open redirect.
+ * Where to send an organiser after sign-in. Only same-site paths are honoured,
+ * read the way a browser reads them ("//evil.example" and "/\\evil.example"
+ * both leave the site), so the login page is never an open redirect.
  */
 export function safeReturnPath(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) {
+  if (!next?.startsWith("/") || !URL.canParse(next, HERE)) return "/dashboard";
+  const url = new URL(next, HERE);
+  if (url.origin !== HERE || url.pathname.startsWith("/auth")) {
     return "/dashboard";
   }
-  if (next.startsWith("/auth")) return "/dashboard";
-  return next;
+  return url.pathname + url.search + url.hash;
 }

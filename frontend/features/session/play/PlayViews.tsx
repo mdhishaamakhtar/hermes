@@ -27,6 +27,7 @@ import {
   type Verdict,
 } from "../session-state";
 import type { LeaderboardEntry, QuestionLifecycle } from "../session-types";
+import { useSecondsLeft } from "../useSecondsLeft";
 import type { PlayQuestion } from "./play-state";
 import type { PlaySession } from "./usePlaySession";
 
@@ -202,7 +203,7 @@ export function PlayStage({ session }: { session: PlaySession }) {
         className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-4 px-4 pt-6 pb-10 sm:px-6"
       >
         <p aria-live="polite" aria-atomic="true" className="sr-only">
-          {timingAnnouncement(lifecycle, countdown)}
+          <TimingAnnouncement lifecycle={lifecycle} countdown={countdown} />
         </p>
         {passage && <PassagePanel text={passage.text} />}
 
@@ -322,13 +323,17 @@ export function PlayStage({ session }: { session: PlaySession }) {
  * changes: answers opening, ten seconds left, time up. The question itself
  * is read when it takes focus, and the verdict has its own status.
  */
-function timingAnnouncement(
-  lifecycle: QuestionLifecycle,
-  countdown: Countdown,
-): string {
+function TimingAnnouncement({
+  lifecycle,
+  countdown,
+}: {
+  lifecycle: QuestionLifecycle;
+  countdown: Countdown;
+}) {
+  const left = useSecondsLeft(countdown);
   if (lifecycle === "FROZEN") return "Time's up.";
   if (lifecycle !== "TIMED") return "";
-  if (countdown.limit > 10 && countdown.left > 0 && countdown.left <= 10) {
+  if (countdown.limit > 10 && left > 0 && left <= 10) {
     return "Ten seconds left.";
   }
   return `Answers are open. ${countdown.limit} seconds.`;

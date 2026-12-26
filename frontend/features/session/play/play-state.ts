@@ -12,7 +12,7 @@ import {
   scoringOptionIds,
   startCountdown,
   statsFromSnapshot,
-  tickCountdown,
+  stopCountdown,
   type Countdown,
 } from "../session-state";
 import type {
@@ -61,6 +61,12 @@ export interface PlayState {
   participantId: number | null;
   participantCount: number;
   questions: PlayQuestion[];
+  /**
+   * What the player has picked and locked, by question. Kept apart from the
+   * questions on screen, so putting one up again (a replayed event, a late
+   * snapshot) can't lose a pick made in the meantime.
+   */
+  picks: Record<number, Pick<PlayQuestion, "selected" | "lockedIn">>;
   passage: StagePassage | null;
   totalQuestions: number;
   displayMode: DisplayMode;
@@ -76,6 +82,8 @@ export type PlayAction =
   | {
       type: "REJOINED";
       response: RejoinResponse;
+      /** When the snapshot arrived, in epoch milliseconds. */
+      at: number;
       /**
        * Questions whose pick or lock the server may not have yet; they keep
        * what the player has on screen.
@@ -85,8 +93,7 @@ export type PlayAction =
   | { type: "MISSING" }
   | { type: "QUESTION_DISPLAYED"; message: QuestionDisplayedMsg }
   | { type: "PASSAGE_DISPLAYED"; message: PassageDisplayedMsg }
-  | { type: "TIMER_START"; seconds: number }
-  | { type: "TIMER_TICK" }
+  | { type: "TIMER_START"; seconds: number; at: number }
   | { type: "FROZEN"; questionId: number | null }
   | {
       type: "REVIEWED";
@@ -121,6 +128,7 @@ export const initialPlayState: PlayState = {
   participantId: null,
   participantCount: 0,
   questions: [],
+  picks: {},
   passage: null,
   totalQuestions: 0,
   displayMode: "LIVE",
@@ -138,6 +146,7 @@ function fresh(
   questionType: QuestionType,
   options: OptionInfo[],
   poll = false,
+  pick: PlayState["picks"][number] = { selected: [], lockedIn: false },
 ): PlayQuestion {
   return {
     id,
@@ -146,8 +155,8 @@ function fresh(
     questionType,
     poll,
     options: byOrderIndex(options),
-    selected: [],
-    lockedIn: false,
+    selected: pick.selected,
+    lockedIn: pick.lockedIn,
     stats: emptyStats(),
     earned: null,
   };
@@ -178,25 +187,42 @@ function fromRejoin(
 /** The snapshot's questions, with the player's unconfirmed picks kept. */
 function withKept(
   snapshot: PlayQuestion[],
-  current: PlayQuestion[],
+  picks: PlayState["picks"],
   keep: number[] = [],
 ): PlayQuestion[] {
-  if (keep.length === 0) return snapshot;
-  const mine = new Map(
-    current
-      .filter((question) => keep.includes(question.id))
-      .map((question) => [question.id, question]),
-  );
   return snapshot.map((question) => {
-    const local = mine.get(question.id);
-    return local
+    const mine = keep.includes(question.id) ? picks[question.id] : undefined;
+    return mine
       ? {
           ...question,
-          selected: local.selected,
-          lockedIn: question.lockedIn || local.lockedIn,
+          selected: mine.selected,
+          lockedIn: question.lockedIn || mine.lockedIn,
         }
       : question;
   });
+}
+
+function rememberPicks(
+  picks: PlayState["picks"],
+  questions: PlayQuestion[],
+): PlayState["picks"] {
+  return {
+    ...picks,
+    ...Object.fromEntries(
+      questions.map(({ id, selected, lockedIn }) => [
+        id,
+        { selected, lockedIn },
+      ]),
+    ),
+  };
+}
+
+/** Whether these are the questions already on screen, so not news. */
+function onScreen(state: PlayState, questionIds: number[]) {
+  return (
+    state.questions.length === questionIds.length &&
+    state.questions.every((question, i) => question.id === questionIds[i])
+  );
 }
 
 function updateQuestion(
@@ -221,6 +247,22 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
       const left = response.timeLeftSeconds;
       const limit =
         (block ? block.timeLimitSeconds : single?.timeLimitSeconds) ?? 0;
+      const questions = withKept(
+        block
+          ? block.subQuestions.map((question, index) =>
+              fromRejoin(
+                question,
+                block.questionIndex + index,
+                stats,
+                myScores,
+              ),
+            )
+          : single
+            ? [fromRejoin(single, single.orderIndex, stats, myScores)]
+            : [],
+        state.picks,
+        action.keep,
+      );
       return {
         ...state,
         hydrated: true,
@@ -230,22 +272,8 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         title: response.sessionTitle,
         participantId: response.participantId,
         participantCount: response.participantCount,
-        questions: withKept(
-          block
-            ? block.subQuestions.map((question, index) =>
-                fromRejoin(
-                  question,
-                  block.questionIndex + index,
-                  stats,
-                  myScores,
-                ),
-              )
-            : single
-              ? [fromRejoin(single, single.orderIndex, stats, myScores)]
-              : [],
-          state.questions,
-          action.keep,
-        ),
+        questions,
+        picks: rememberPicks(state.picks, questions),
         passage: block
           ? { id: block.id, text: block.text, timerMode: block.timerMode }
           : (single?.passage ?? null),
@@ -259,8 +287,8 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
           state.displayMode,
         countdown:
           lifecycle === "TIMED" && left != null
-            ? startCountdown(state.countdown, left, limit || left)
-            : { ...IDLE_COUNTDOWN, run: state.countdown.run },
+            ? startCountdown(state.countdown, left, limit || left, action.at)
+            : stopCountdown(state.countdown),
         leaderboard: response.leaderboard,
         scoring: response.scoring ?? state.scoring,
         scene: response.scene ?? "QUESTION",
@@ -272,6 +300,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
 
     case "QUESTION_DISPLAYED": {
       const message = action.message;
+      if (onScreen(state, [message.questionId])) return state;
       return {
         ...state,
         status: "ACTIVE",
@@ -284,6 +313,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
             message.questionType,
             message.options,
             message.poll,
+            state.picks[message.questionId],
           ),
         ],
         passage: message.passage
@@ -291,7 +321,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
           : null,
         totalQuestions: message.totalQuestions,
         displayMode: message.effectiveDisplayMode,
-        countdown: { ...IDLE_COUNTDOWN, run: state.countdown.run },
+        countdown: stopCountdown(state.countdown),
         scene: "QUESTION",
         sync: { status: "idle", message: "" },
       };
@@ -299,6 +329,14 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
 
     case "PASSAGE_DISPLAYED": {
       const message = action.message;
+      if (
+        onScreen(
+          state,
+          message.subQuestions.map((question) => question.questionId),
+        )
+      ) {
+        return state;
+      }
       return {
         ...state,
         status: "ACTIVE",
@@ -311,6 +349,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
             question.questionType,
             question.options,
             question.poll,
+            state.picks[question.questionId],
           ),
         ),
         passage: {
@@ -320,7 +359,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         },
         totalQuestions: message.totalQuestions,
         displayMode: message.effectiveDisplayMode,
-        countdown: { ...IDLE_COUNTDOWN, run: state.countdown.run },
+        countdown: stopCountdown(state.countdown),
         scene: "QUESTION",
         sync: { status: "idle", message: "" },
       };
@@ -335,19 +374,15 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
           state.countdown,
           action.seconds,
           action.seconds,
+          action.at,
         ),
       };
-
-    case "TIMER_TICK":
-      return state.countdown.left > 0
-        ? { ...state, countdown: tickCountdown(state.countdown) }
-        : state;
 
     case "FROZEN":
       return {
         ...state,
         lifecycle: "FROZEN",
-        countdown: { ...state.countdown, left: 0 },
+        countdown: stopCountdown(state.countdown),
         // A frozen question takes no more answers: lock it in as it stands.
         questions: state.questions.map((question) =>
           action.questionId === null || question.id === action.questionId
@@ -426,21 +461,29 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
       };
 
     case "SELECT":
-      return {
-        ...state,
-        questions: updateQuestion(state.questions, action.questionId, (q) => ({
-          ...q,
-          selected: action.selected,
-        })),
-      };
+      return withPick(state, action.questionId, { selected: action.selected });
 
     case "LOCKED":
-      return {
-        ...state,
-        questions: updateQuestion(state.questions, action.questionId, (q) => ({
-          ...q,
-          lockedIn: action.lockedIn,
-        })),
-      };
+      return withPick(state, action.questionId, { lockedIn: action.lockedIn });
   }
+}
+
+/** The player changed a pick or a lock on a question on screen. */
+function withPick(
+  state: PlayState,
+  questionId: number,
+  change: Partial<PlayState["picks"][number]>,
+): PlayState {
+  const questions = updateQuestion(state.questions, questionId, (question) => ({
+    ...question,
+    ...change,
+  }));
+  return {
+    ...state,
+    questions,
+    picks: rememberPicks(
+      state.picks,
+      questions.filter((question) => question.id === questionId),
+    ),
+  };
 }
