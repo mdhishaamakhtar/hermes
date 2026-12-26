@@ -8,7 +8,6 @@ export interface Crumb {
   label: string;
 }
 
-/** The organiser page column. Skip-to-content lands on it. */
 export function Page({ children }: { children: ReactNode }) {
   return (
     <main
@@ -20,12 +19,7 @@ export function Page({ children }: { children: ReactNode }) {
   );
 }
 
-/*
- * Shared by PageHeader and its skeleton, so the placeholder reserves exactly
- * the space the loaded header takes and the page does not jump when data
- * lands. The title box is one line of the title's own type: 1.25em of
- * text-3xl, then of text-4xl from sm up.
- */
+/* Shared with the skeleton, so the page does not jump when data lands. */
 const BLOCK = "mb-8 sm:mb-10";
 const TITLE_TYPE = "text-4xl sm:text-5xl leading-[0.95]";
 
@@ -91,7 +85,6 @@ export function PageHeader({
   );
 }
 
-/** Loading twin of {@link PageHeader}. */
 export function PageHeaderSkeleton({
   crumbs = false,
   description = false,

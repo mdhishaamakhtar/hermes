@@ -44,9 +44,8 @@ export function absoluteUrl(path = "/") {
 }
 
 /**
- * What a public page says about itself to search engines and link previews.
- * Each names its own address: inheriting the homepage's would tell a search
- * engine that the page is a copy of it.
+ * Each page names its own address: inheriting the homepage's would tell a
+ * search engine that the page is a copy of it.
  */
 export function pageMetadata({
   path,

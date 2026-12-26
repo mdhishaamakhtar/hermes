@@ -50,10 +50,8 @@ public class QuizSession {
   private OffsetDateTime endedAt;
 
   /**
-   * How far into the running order answers have been opened: the position of the last question
-   * whose timer started. Questions past it were never asked, so results can say so instead of
-   * showing them as unanswered. Null on sessions from before this was recorded, which count every
-   * question as asked.
+   * The position of the last question whose timer started; later ones were never asked. Null on
+   * sessions from before this was recorded, which count every question as asked.
    */
   @Column(name = "opened_question_count")
   private Integer openedQuestionCount;

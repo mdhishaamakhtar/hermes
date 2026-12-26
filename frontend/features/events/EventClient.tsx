@@ -180,10 +180,6 @@ export function EventClient() {
   );
 }
 
-/**
- * The night so far: each round's latest finished session added up. Players
- * are matched across rounds by the name they joined with.
- */
 function EventStandingsTable({ standings }: { standings: EventStandings }) {
   return (
     <section aria-labelledby="standings-heading" className="mt-16">

@@ -21,16 +21,8 @@ import org.springframework.web.socket.messaging.WebSocketStompClient;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Integration tests for running without an external STOMP broker.
- *
- * <p>{@code app.stomp.broker.mode=simple} swaps the RabbitMQ relay for Spring's in-process broker,
- * which is what a single-instance deployment actually needs. The rest of the suite pins the relay,
- * so this class is what proves the other half of that switch really works end to end.
- *
- * <p>It is deliberately a full session flow rather than a smoke test, because the failure mode is
- * silent: {@code SessionEventPublisher} starts with the broker marked unavailable and only opens up
- * on a {@code BrokerAvailabilityEvent}. If the simple broker did not raise that event, every
- * publish would be dropped and the app would look healthy while participants saw nothing.
+ * The rest of the suite pins the relay. A full flow, because the failure is silent: if the simple
+ * broker never announced itself, every publish would be dropped and the app would look healthy.
  */
 @TestPropertySource(properties = "app.stomp.broker.mode=simple")
 class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
@@ -38,9 +30,8 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
   @Autowired private ApplicationContext applicationContext;
 
   /**
-   * Verifies that this class really runs on the in-process broker. Every other test here passes on
-   * either broker, so if the base class's relay pin ever outranked the override above again, as it
-   * once did, only this check would notice.
+   * Every other test here passes on either broker, so only this would notice the override above
+   * being outranked.
    */
   @Test
   void theContextRunsTheInProcessBrokerAndNoRelay() {
@@ -52,10 +43,6 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
         .isEmpty();
   }
 
-  /**
-   * Verifies that a whole live session — broadcasts, per-user acknowledgements and organiser-only
-   * analytics — works with no broker service running.
-   */
   @Test
   void aFullSessionRunsOverTheInProcessBrokerWithNoRelay() throws Exception {
     Auth organiser = organiser();
@@ -92,8 +79,6 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
             .path("rejoinToken")
             .asString();
 
-    // Topic broadcast — the publisher only reaches this point if the in-process broker announced
-    // itself as available on startup.
     assertThat(waitForEvent(questionEvents, "PARTICIPANT_JOINED").path("count").asLong())
         .isEqualTo(1);
 
@@ -119,7 +104,6 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
             "clientRequestId",
             "simple-1"));
 
-    // Per-user queue — /user/** routing is handled in-process here rather than by the broker.
     assertThat(waitForEvent(answerAcks, "ANSWER_ACCEPTED").path("clientRequestId").asString())
         .isEqualTo("simple-1");
     assertThat(waitForEvent(analyticsEvents, "ANSWER_UPDATE").path("totalAnswered").asLong())
@@ -140,7 +124,6 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
     organiserSession.disconnect();
   }
 
-  /** Answers one player sends back to back are saved in order, so the last pick counts. */
   @Test
   void answersSentBackToBackAreSavedInOrder() throws Exception {
     Auth organiser = organiser();
@@ -200,11 +183,6 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
     player.disconnect();
   }
 
-  /**
-   * Verifies that a client cannot publish to a session topic on the in-process broker either — the
-   * mode the deployed instance runs. Here the broker lives in the same JVM, so a frame a client
-   * sends to {@code /topic/**} would be delivered to subscribers directly.
-   */
   @Test
   void clientsCannotPublishToSessionTopicsWithoutARelay() throws Exception {
     Auth organiser = organiser();
@@ -244,10 +222,6 @@ class SimpleBrokerSessionIntegrationTest extends BaseIntegrationTest {
     player.disconnect();
   }
 
-  /**
-   * Verifies that organiser-only topics stay protected without a relay — subscription authorisation
-   * runs in the channel interceptor, so it must not silently become permissive.
-   */
   @Test
   void organiserTopicsRemainProtectedWithoutARelay() throws Exception {
     Auth owner = organiser();

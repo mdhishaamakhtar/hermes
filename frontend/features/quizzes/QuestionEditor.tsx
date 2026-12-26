@@ -36,11 +36,6 @@ import {
 
 type DisplayChoice = DisplayMode | "QUIZ_DEFAULT";
 
-/**
- * The fields of one question, controlled. Used on its own by the passage
- * composer, where several drafts save together, and inside QuestionEditor
- * everywhere else.
- */
 export function QuestionFields({
   draft,
   onChange,
@@ -53,14 +48,12 @@ export function QuestionFields({
   /** False under a passage's shared timer, where the question has none. */
   ownTimer: boolean;
   quizDisplayMode: DisplayMode;
-  /** Off where another field on the form should take focus first. */
   autoFocus?: boolean;
 }) {
   const kindId = useId();
   const typeId = useId();
   const displayId = useId();
   const detailsId = useId();
-  // Folded away until wanted, unless this question already uses them.
   const [details, setDetails] = useState(() => usesCustomScoring(draft));
   const displayChoices: Segment<DisplayChoice>[] = [
     {
@@ -195,7 +188,6 @@ function OptionsEditor({
 }: {
   draft: QuestionDraft;
   onChange: (next: QuestionDraft) => void;
-  /** Each option's points, shown when the author opens scoring. */
   showPoints: boolean;
 }) {
   const setOption = (
@@ -331,12 +323,6 @@ function OptionsEditor({
   );
 }
 
-/**
- * A question in its own form: new standalone questions, edits, and new
- * sub-questions of a saved passage. Validation runs before anything is sent;
- * a server refusal keeps the draft and shows the reason above the buttons.
- * Cancelling with changes asks first, and so does leaving the page.
- */
 export function QuestionEditor({
   heading,
   initial,

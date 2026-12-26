@@ -15,14 +15,12 @@ interface PassagePayload {
   timeLimitSeconds: number | null;
 }
 
-/** One entry of a quiz's running order, top to bottom. */
 export interface OrderBlock {
   kind: "QUESTION" | "PASSAGE";
   id: number;
 }
 
 export const quizApi = {
-  /** A new quiz, in the event given or the organiser's own quizzes. */
   create: (title: string, eventId?: number) =>
     api.post<Quiz>("/api/quizzes", { title, eventId }),
   // These send an empty body so the client reads the quiz they return.

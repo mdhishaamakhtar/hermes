@@ -39,11 +39,8 @@ public class SecurityConfig {
   }
 
   /**
-   * Answers unauthenticated requests with 401 rather than Spring's default 403. The distinction is
-   * load-bearing for the frontend: a 401 is what clears the stored token and redirects to login, so
-   * without this an expired token would leave the client retrying forever against a 403.
-   * Authenticated requests that fail an ownership check still surface as 403 via {@code
-   * AppException.forbidden}.
+   * 401 rather than Spring's default 403: the frontend clears its token and goes to login on a 401,
+   * so an expired token would otherwise leave it retrying forever.
    */
   @Bean
   public AuthenticationEntryPoint unauthorizedEntryPoint() {

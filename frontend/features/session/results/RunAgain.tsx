@@ -8,7 +8,6 @@ import { describeError } from "@/lib/api";
 import { storeJoinCode } from "@/lib/session-storage";
 import { sessionsApi } from "../session-api";
 
-/** Opens a fresh lobby for the same quiz and takes the host to it. */
 export function RunAgainButton({
   quizId,
   variant = "primary",

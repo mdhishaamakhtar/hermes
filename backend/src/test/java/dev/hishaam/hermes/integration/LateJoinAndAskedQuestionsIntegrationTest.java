@@ -8,19 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for what a room sees when people arrive late or the host stops early.
- *
- * <p>A player can join a session that is already running and take part from the question on screen;
- * results only count questions whose answers were opened; and a reconnect during the review shows
- * each player their own graded score along with the session's scoring rules.
- */
 class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that a player who joins after the start lands on the question on screen and can answer
-   * it, and that the code stops working once the session ends.
-   */
   @Test
   void aLatecomerJoinsTheRunningSessionAtTheQuestionOnScreen() throws Exception {
     Auth organiser = organiser();
@@ -59,10 +48,6 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
     assertThat(results.path("leaderboard").get(0).path("displayName").asString()).isEqualTo("Late");
   }
 
-  /**
-   * Verifies that when the host ends after the first of two questions, the second reads as not
-   * asked for both the organiser and the player, and the player's tally is out of one, not two.
-   */
   @Test
   void questionsNeverOpenedAreReportedAsNotAsked() throws Exception {
     Auth organiser = organiser();
@@ -103,10 +88,6 @@ class LateJoinAndAskedQuestionsIntegrationTest extends BaseIntegrationTest {
     assertThat(mine.path("questions").get(1).path("asked").asBoolean()).isFalse();
   }
 
-  /**
-   * Verifies that a player who reconnects while a question is being reviewed gets the score they
-   * were graded, and is told up front that the quiz has penalty options.
-   */
   @Test
   void aReconnectDuringTheReviewCarriesTheGradedScoreAndTheRules() throws Exception {
     Auth organiser = organiser();

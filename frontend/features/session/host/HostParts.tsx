@@ -10,7 +10,6 @@ export function screenUrl(sessionId: string) {
   return `/session/${sessionId}/screen`;
 }
 
-/** Opens the big screen in its own window, or brings that window back. */
 export function openScreen(sessionId: string) {
   window.open(screenUrl(sessionId), `hermes-screen-${sessionId}`);
 }
@@ -30,7 +29,6 @@ export function ScreenButton({ sessionId }: { sessionId: string }) {
   );
 }
 
-/** The step the dock is waiting on, under the host's thumb on a phone. */
 export function Dock({
   status,
   children,
@@ -48,8 +46,6 @@ export function Dock({
         >
           {status}
         </p>
-        {/* On a phone the main control takes a row of its own under the
-            others, so nothing is pushed off the edge. */}
         <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
           {children}
         </div>
@@ -58,16 +54,11 @@ export function Dock({
   );
 }
 
-/**
- * Everyone in the room, newest first, each with a way out: a name that
- * should not be on the big screen can be removed before anyone reads it.
- */
 export function PlayerList({
   players,
   onRemove,
   className = "",
 }: {
-  /** In the order they arrived. */
   players: PlayerInfo[];
   onRemove: (participantId: number) => Promise<void>;
   className?: string;

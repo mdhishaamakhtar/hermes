@@ -19,16 +19,11 @@ interface DialogProps {
   description?: ReactNode;
   children?: ReactNode;
   footer?: ReactNode;
-  /** "drawer" docks to the right edge for longer editing tasks. */
   variant?: "modal" | "drawer";
   /** False while a request is in flight: Escape and backdrop clicks wait. */
   dismissible?: boolean;
 }
 
-/**
- * A controlled native <dialog>. showModal() supplies the focus trap, Escape,
- * and an inert page behind it; the open/close animation lives in globals.css.
- */
 export function Dialog({
   open,
   onClose,

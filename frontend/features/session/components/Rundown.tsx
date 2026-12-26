@@ -1,12 +1,5 @@
 import type { QuestionLifecycle } from "../session-types";
 
-/**
- * The show's running order, as the gallery keeps it: one cell per
- * question. Done segments are filled in, the one on stage carries the
- * tally (lit while its clock runs), and what is still to come waits in
- * outline. The numbering is the information: where the room is in the
- * quiz and how much is left.
- */
 export function Rundown({
   total,
   first,
@@ -14,7 +7,6 @@ export function Rundown({
   lifecycle,
 }: {
   total: number;
-  /** The question, or first of a passage's questions, on stage. */
   first: number;
   last: number;
   lifecycle: QuestionLifecycle;

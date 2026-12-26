@@ -6,10 +6,8 @@ import { FinalStandings, Leaderboard } from "../components/Leaderboard";
 import type { HostSession } from "../host/useHostSession";
 import { ScreenShell } from "./ScreenShell";
 
-/** The scoreboard segment the host cuts to between questions. */
 export function ScreenStandings({ session }: { session: HostSession }) {
   const last = session.questions.at(-1);
-  // A scoreboard lists who has scored; the rest are level on zero.
   const scorers = session.leaderboard.filter((entry) => entry.score > 0);
   return (
     <ScreenShell session={session} tally="on-air">

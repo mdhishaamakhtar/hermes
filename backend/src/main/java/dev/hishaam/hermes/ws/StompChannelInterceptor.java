@@ -19,18 +19,9 @@ import org.springframework.messaging.support.MessageHeaderAccessor;
 import org.springframework.stereotype.Component;
 
 /**
- * STOMP channel interceptor that handles authentication and subscription authorization.
- *
- * <p>On {@code CONNECT}: extracts a Bearer JWT from the {@code Authorization} header and sets the
- * STOMP principal. Anonymous clients fall back to a {@code ws:<sessionId>} principal so every
- * connection has a non-null principal.
- *
- * <p>On {@code SUBSCRIBE}: restricts {@code /topic/session.{id}.analytics} to the session's owning
- * organizer. All other destinations are open.
- *
- * <p>On {@code SEND}: only application destinations ({@code /app/**}) are accepted. A frame a
- * client addresses straight to {@code /topic/**} or {@code /queue/**} would otherwise be handed to
- * the broker and fanned out to every subscriber, letting anyone forge a session event.
+ * Anonymous clients get a {@code ws:<sessionId>} principal, so every connection has one. Clients
+ * may only send to {@code /app/**}: a frame addressed to a topic would go straight to the broker,
+ * letting anyone forge a session event.
  */
 @Component
 public class StompChannelInterceptor implements ChannelInterceptor {

@@ -1,7 +1,4 @@
 /**
- * The quiz editor's data model: drafts, validation, payloads, and the pure
- * updates that keep the cached quiz in step with the server.
- *
  * Drafts hold numbers as the strings being typed, so "-" and "" are valid
  * mid-edit states. They become numbers once, in the payload builders.
  */
@@ -42,8 +39,6 @@ const DEFAULT_TIMER = "30";
 const DEFAULT_PASSAGE_TIMER = "120";
 const CORRECT_POINTS = "10";
 
-/* ── Choices, with the words the editor shows for them ────────────────────── */
-
 export const QUESTION_TYPES: Segment<QuestionType>[] = [
   {
     value: "SINGLE_SELECT",
@@ -57,12 +52,6 @@ export const QUESTION_TYPES: Segment<QuestionType>[] = [
   },
 ];
 
-/*
- * How the big screen shows the answers coming in. The join code is on the
- * big screen all quiz long now, so the old code display behaves exactly
- * like hidden, and is shown and saved as hidden.
- */
-/** Whether a question has a right answer, in the editor's words. */
 export const QUESTION_KINDS: Segment<"QUIZ" | "POLL">[] = [
   {
     value: "QUIZ",
@@ -106,7 +95,10 @@ export const DISPLAY_MODES: Segment<DisplayMode>[] = [
   },
 ];
 
-/** The choice a stored mode shows as: code display reads as hidden. */
+/**
+ * The old code display behaves exactly like hidden now, so it is shown and
+ * saved as hidden.
+ */
 export function displayChoice(mode: DisplayMode): DisplayMode {
   return mode === "CODE_DISPLAY" ? "BLIND" : mode;
 }
@@ -131,7 +123,6 @@ export function displayModeLabel(mode: DisplayMode): string {
   );
 }
 
-/** The display mode in a few plain words, for a question's facts. */
 export function displayModeNote(mode: DisplayMode): string {
   return displayChoice(mode) === "LIVE"
     ? "Answers shown live"
@@ -141,8 +132,6 @@ export function displayModeNote(mode: DisplayMode): string {
 export function questionTypeLabel(type: QuestionType): string {
   return type === "MULTI_SELECT" ? "Several answers" : "One answer";
 }
-
-/* ── Drafts ───────────────────────────────────────────────────────────────── */
 
 export function newQuestionDraft(): QuestionDraft {
   return {
@@ -250,7 +239,6 @@ export function withQuestionType(
   };
 }
 
-/** Whether a draft scores or displays any differently from the defaults. */
 export function usesCustomScoring(draft: QuestionDraft): boolean {
   return (
     draft.displayModeOverride !== null ||
@@ -261,7 +249,6 @@ export function usesCustomScoring(draft: QuestionDraft): boolean {
   );
 }
 
-/** The scoring in a few words, for when its fields are folded away. */
 export function scoringSummary(draft: QuestionDraft): string {
   if (draft.poll) {
     return draft.displayModeOverride
@@ -293,9 +280,6 @@ export function sameDraft(a: QuestionDraft, b: QuestionDraft): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/* ── Validation ───────────────────────────────────────────────────────────── */
-
-/** The first thing stopping this draft from saving, in the editor's words. */
 export function validateQuestion(
   draft: QuestionDraft,
   { ownTimer }: { ownTimer: boolean },
@@ -329,8 +313,6 @@ export function validatePassage(draft: PassageDraft): string | null {
   }
   return null;
 }
-
-/* ── Payloads ─────────────────────────────────────────────────────────────── */
 
 export interface QuestionPayload {
   text: string;
@@ -374,8 +356,6 @@ export function passagePayload(draft: PassageDraft, orderIndex: number) {
   };
 }
 
-/* ── The cached quiz, updated in place after each save ───────────────────── */
-
 const byOrder = <T extends { orderIndex: number }>(items: T[]) =>
   items.toSorted((a, b) => a.orderIndex - b.orderIndex);
 
@@ -383,7 +363,6 @@ export type QuizBlock =
   | { kind: "question"; question: Question }
   | { kind: "passage"; passage: Passage };
 
-/** Standalone questions and passages, interleaved in running order. */
 export function quizBlocks(quiz: Quiz): QuizBlock[] {
   const blocks: Array<QuizBlock & { orderIndex: number }> = [
     ...quiz.questions

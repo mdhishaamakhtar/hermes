@@ -35,6 +35,10 @@ bun run e2e:build && bun run e2e   # Browser tests (Playwright) against the prod
                            # the real backend: needs postgres + redis up and the backend JAR built
 ```
 
+## Comments
+
+Write one only for what the code can't say: a constraint, a race, a browser or framework quirk, why the obvious approach is wrong. Don't restate the code, narrate a design, label sections, or describe what a test's name already says.
+
 ## Architecture
 
 ### Tech Stack

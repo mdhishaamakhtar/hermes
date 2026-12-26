@@ -6,9 +6,8 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { duration, ease } from "@/lib/motion";
 
 /*
- * Brief, non-blocking confirmations and background failures: "Code copied",
- * "Couldn't save display mode". Anything a person must act on to continue
- * belongs inline next to the control instead, where it cannot time out.
+ * For confirmations and background failures. Anything a person must act on
+ * belongs inline, where it cannot time out.
  */
 
 type Tone = "success" | "error" | "info";
@@ -54,7 +53,6 @@ function dismiss(id: number) {
 
 function push(tone: Tone, message: string) {
   const id = nextId++;
-  // Three at most: a burst of failures should not wallpaper the screen.
   items = [...items.slice(-2), { id, tone, message }];
   emit();
 }
@@ -65,9 +63,7 @@ function subscribeVisibility(listener: () => void) {
 }
 
 /**
- * Counts down a toast's life only while someone could be reading it: the
- * clock stops while the tab is hidden or the pointer rests on the stack,
- * and picks up where it left off.
+ * The clock stops while the tab is hidden or the pointer rests on the stack.
  */
 function useLifetime(item: ToastItem, paused: boolean) {
   const remaining = useRef(LIFETIME_MS[item.tone]);
@@ -135,7 +131,6 @@ function ToastCard({
   useEffect(() => () => onHover(false), [onHover]);
   const icon = ICONS[item.tone];
 
-  // Leaves the way it arrived: up, toward the edge it dropped from.
   return (
     <motion.div
       layout

@@ -4,8 +4,8 @@ import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
- * Standings across an event's rounds: each quiz's latest finished session, added up. Players are
- * anonymous to each session, so a player is matched across rounds by the name they joined with.
+ * Players are anonymous to each session, so they are matched across rounds by the name they joined
+ * with.
  */
 public record EventStandingsResponse(Long eventId, List<Round> rounds, List<Entry> standings) {
 

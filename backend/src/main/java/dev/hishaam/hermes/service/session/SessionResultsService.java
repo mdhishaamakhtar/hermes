@@ -28,11 +28,6 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Computes and serves post-session results for both organizers and individual participants. All
- * results are derived from the frozen PostgreSQL rows (answers, participants, the serialised quiz
- * snapshot) — Redis is not consulted after a session ends.
- */
 @Service
 public class SessionResultsService {
 
@@ -170,7 +165,6 @@ public class SessionResultsService {
     List<SessionResultsResponse.LeaderboardEntry> leaderboard =
         leaderboardService.standings(sessionId);
 
-    // Build per-question results
     List<SessionResultsResponse.QuestionResult> questionResults =
         snapshot.questions().stream()
             .sorted(Comparator.comparingDouble(snapshot::globalSortKey))
@@ -229,7 +223,6 @@ public class SessionResultsService {
         playerResults(sessionId, snapshot, allAnswers, leaderboard));
   }
 
-  /** Every player in standings order, each with their answers in running order. */
   private List<SessionResultsResponse.PlayerResult> playerResults(
       Long sessionId,
       QuizSnapshot snapshot,
@@ -277,9 +270,8 @@ public class SessionResultsService {
   }
 
   /**
-   * Standings across an event's rounds: for each quiz, its latest finished session, added up per
-   * player. Players are matched by the name they joined with, ignoring case and surrounding space,
-   * since nothing else follows a player between sessions.
+   * Players are matched by the name they joined with, ignoring case and surrounding space, since
+   * nothing else follows them between sessions.
    */
   @Transactional(readOnly = true)
   public EventStandingsResponse eventStandings(Long eventId, Long userId) {

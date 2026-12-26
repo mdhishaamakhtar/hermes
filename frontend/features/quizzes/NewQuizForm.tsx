@@ -7,7 +7,6 @@ import { TextField } from "@/components/ui/Field";
 import { describeError } from "@/lib/api";
 import { rise } from "@/lib/motion";
 
-/** Names a new quiz. `create` saves it and shows it. */
 export function NewQuizForm({
   create,
   onCancel,

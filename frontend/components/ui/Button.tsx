@@ -10,7 +10,6 @@ interface Look {
   size?: Size;
   /** Leading icon. Alone (no children) it makes a square icon button. */
   icon?: IconName;
-  /** Trailing icon; nudges forward on hover, so reserve it for "go" actions. */
   trailingIcon?: IconName;
 }
 
@@ -50,8 +49,8 @@ function Content({
 
 interface ButtonProps extends Look, ComponentProps<"button"> {
   /**
-   * A request is in flight. The button keeps focus and full strength, sweeps
-   * while it waits, and ignores further presses, including Enter in a form.
+   * A request is in flight: keeps focus, and ignores further presses, including
+   * Enter in a form.
    */
   pending?: boolean;
 }

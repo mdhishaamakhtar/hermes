@@ -9,8 +9,8 @@ const ORGANISER_ONLY = [
 ];
 
 /*
- * A first, cheap gate on the auth cookie. It cannot tell an expired token
- * from a live one; OrganiserShell handles that when the API answers 401.
+ * Cannot tell an expired token from a live one; useOrganiserGuard handles that
+ * when the API answers 401.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;

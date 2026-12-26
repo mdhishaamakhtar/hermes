@@ -54,7 +54,6 @@ public class Question {
   @Column(name = "time_limit_seconds", nullable = false)
   private int timeLimitSeconds;
 
-  /** A question with no right answer: players vote, nobody scores, and the room sees the split. */
   @Column(name = "poll", nullable = false)
   @ColumnDefault("false")
   @Builder.Default

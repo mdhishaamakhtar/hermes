@@ -12,14 +12,6 @@ import { ConnectionStatus } from "../components/SessionChrome";
 import type { HostSession } from "../host/useHostSession";
 import { useSoundOn } from "./useStageSounds";
 
-/*
- * The big screen: the programme output the room watches. It carries no
- * button a viewer can see. The host runs the show from the controller, or
- * from a clicker plugged into this machine; a small strip with full screen
- * and the keys appears only while the mouse moves, and the cursor hides
- * with it.
- */
-
 const IDLE_MS = 2500;
 
 function usePointerIdle() {
@@ -66,7 +58,6 @@ function useFullscreen() {
   return { fullscreen, toggle };
 }
 
-/** The frame every scene sits in: the station's bug above, the join strip below. */
 export function ScreenShell({
   session,
   tally,
@@ -75,7 +66,6 @@ export function ScreenShell({
 }: {
   session: Pick<HostSession, "connected" | "participantCount" | "joinCode">;
   tally: TallyState;
-  /** The lower third telling latecomers how to join. */
   joinStrip?: boolean;
   children: ReactNode;
 }) {
@@ -151,7 +141,6 @@ export function ScreenShell({
   );
 }
 
-/** How to get in, kept on screen all show long: joining is open until the end. */
 function JoinStrip({ code }: { code: string }) {
   const url = useJoinUrl(code);
   return (

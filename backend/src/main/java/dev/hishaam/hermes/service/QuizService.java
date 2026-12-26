@@ -65,7 +65,6 @@ public class QuizService {
     this.passageService = passageService;
   }
 
-  /** Every quiz the organiser has, newest first, whichever event it sits in. */
   @Transactional(readOnly = true)
   public List<QuizSummaryResponse> listQuizzes(Long userId) {
     return quizRepository.findByOwner(userId).stream()
@@ -94,7 +93,6 @@ public class QuizService {
     return toResponse(quizRepository.save(quiz));
   }
 
-  /** A quiz started from the quiz list: in the event given, or the organiser's own quizzes. */
   @Transactional
   public QuizResponse createQuiz(NewQuizRequest request, Long userId) {
     Event event =
@@ -111,7 +109,6 @@ public class QuizService {
     return toResponse(quizRepository.save(quiz));
   }
 
-  /** A short, ready-to-run quiz that shows what Hermes does, in the organiser's own quizzes. */
   @Transactional
   public QuizResponse createSampleQuiz(Long userId) {
     Event event = eventService.defaultEvent(userId);
@@ -135,7 +132,6 @@ public class QuizService {
     return toResponse(quizRepository.save(quiz));
   }
 
-  /** A full copy of the quiz, every passage, question and option, beside it in its event. */
   @Transactional
   public QuizResponse duplicateQuiz(Long quizId, Long userId) {
     Quiz source = ownershipService.requireQuizOwner(quizId, userId);
@@ -157,8 +153,7 @@ public class QuizService {
               .timerMode(passage.getTimerMode())
               .timeLimitSeconds(passage.getTimeLimitSeconds())
               .build();
-      // Sub-questions save through their passage, so the passage row exists before they
-      // point at it.
+      // Sub-questions save through their passage, so its row exists before they point at it.
       for (Question question : passage.getSubQuestions()) {
         passageCopy
             .getSubQuestions()
@@ -174,10 +169,6 @@ public class QuizService {
     return toResponse(quizRepository.save(copy));
   }
 
-  /**
-   * Copies a question into the slot right after it, in the quiz or in its passage, moving
-   * everything below down one. Returns the whole quiz, since every later position changes.
-   */
   @Transactional
   public QuizResponse duplicateQuestion(Long questionId, Long userId) {
     Question source = ownershipService.requireQuestionOwner(questionId, userId);
@@ -206,8 +197,8 @@ public class QuizService {
   }
 
   /**
-   * Sets the running order to the one given. The blocks must be exactly the quiz's standalone
-   * questions and passages, each once, so a stale screen can't drop or invent one.
+   * The blocks must be exactly the quiz's own, each once, so a stale screen can't drop or invent
+   * one.
    */
   @Transactional
   public QuizResponse reorder(Long quizId, ReorderRequest request, Long userId) {
@@ -274,7 +265,6 @@ public class QuizService {
     quizRepository.delete(quiz);
   }
 
-  /** Past and running sessions, newest first. */
   public List<QuizSessionListResponse> listSessions(Long quizId, Long userId) {
     ownershipService.requireQuizOwner(quizId, userId);
     var sessions = sessionRepository.findByQuizIdOrderByCreatedAtDesc(quizId);

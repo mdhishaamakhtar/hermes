@@ -14,9 +14,8 @@ export function useSoundOn() {
 }
 
 /**
- * Plays the stage cues off the session's real state changes, when the
- * screen's sound is on. Each cue fires on the transition, never on a
- * render, so a resync that repeats the same state stays silent.
+ * Each cue fires on a transition, so a resync that repeats the same state stays
+ * silent.
  */
 export function useStageSounds(session: HostSession) {
   const on = useSoundOn();
@@ -31,8 +30,7 @@ export function useStageSounds(session: HostSession) {
   };
   const previous = useRef(now);
 
-  // A saved "on" still needs a press before a browser lets audio play: the
-  // clicker's first key, or any click, unlocks it.
+  // Browsers block audio until a press, even with sound saved as on.
   useEffect(() => {
     if (!on) return;
     const unlock = () => void stageAudio.unlock();
@@ -60,7 +58,6 @@ export function useStageSounds(session: HostSession) {
     }
   });
 
-  // The finale's places land on the podium's own timing.
   const ended = session.status === "ENDED";
   const scorers = session.leaderboard.filter((e) => e.score > 0).length;
   useEffect(() => {

@@ -22,7 +22,6 @@ const NAME_MAX = 30;
 
 type JoinErrors = Partial<Record<"code" | "name" | "form", string>>;
 
-/** How many remembered sessions to ask about; older ones are long over. */
 const RECENT = 5;
 
 /**
@@ -40,7 +39,6 @@ async function stillPlaying({ sessionId, token }: JoinedSession) {
   }
 }
 
-/** The newest session this device joined that is still running, if any. */
 function useRunningSession() {
   const [sessionId, setSessionId] = useState<string | null>(null);
 
@@ -64,9 +62,8 @@ function useRunningSession() {
 }
 
 /**
- * Gets this device into the session with `code`. A device already playing in
- * it goes back in as the same player: joining again would leave the first one
- * in the room, never answering, and orphan their score.
+ * A device already playing goes back in as the same player: joining again would
+ * leave the first one in the room, never answering.
  */
 async function enterSession(code: string, name: string) {
   const known = listJoinedSessions().find(
@@ -79,7 +76,6 @@ async function enterSession(code: string, name: string) {
   return joined.sessionId;
 }
 
-/** The way back for a player who closed the tab mid-quiz. */
 export function RunningSessionBanner() {
   const runningSession = useRunningSession();
   return (
@@ -111,7 +107,6 @@ export function RunningSessionBanner() {
   );
 }
 
-/** Pre-filled from `?code=`, which the QR code and the homepage carry. */
 export function JoinForm() {
   const initialCode = normalizeCode(useSearchParams().get("code") ?? "");
   const router = useRouter();

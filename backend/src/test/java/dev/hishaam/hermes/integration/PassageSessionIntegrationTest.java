@@ -8,19 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for full session flows that include passages.
- *
- * <p>This suite covers the live-host lifecycle, participant joins and rejoins, passage-based answer
- * collection, review transition, and final result generation when the quiz contains an
- * ENTIRE_PASSAGE block.
- */
 class PassageSessionIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies the full passage-driven session flow from join through results, including rejoin
-   * state, answer persistence, review stats, and final leaderboard output.
-   */
   @Test
   void entirePassageSessionAcceptsSubQuestionAnswersRejoinsReviewsAndProducesResults()
       throws Exception {
@@ -165,7 +154,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     assertThat(rejoinedSecondSelection.get(0).asLong()).isEqualTo(passageMultiRedis);
     assertThat(rejoinedSecondSelection.get(1).asLong()).isEqualTo(passageMultiRabbit);
 
-    // Ada commits her first answer so the rejoin below can show it as locked.
     postJson(
         "/api/sessions/" + sessionId + "/lock-in",
         null,
@@ -177,8 +165,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
     assertThat(reviewing.path("questionLifecycle").asString()).isEqualTo("REVIEWING");
 
-    // Rejoining during review shows the committed selection and unhides a CODE_DISPLAY question's
-    // counts, which stay hidden from participants while the question is live.
     JsonNode reviewRejoin =
         postJson(
                 "/api/sessions/rejoin",
@@ -246,12 +232,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     assertThat(scoreFor(results.path("leaderboard"), "Grace")).isZero();
   }
 
-  /**
-   * Verifies the other passage timer mode end to end. PER_SUB_QUESTION advances each sub-question
-   * individually like a standalone question while still carrying its passage context, so it drives
-   * a different display, rejoin, and results path than the ENTIRE_PASSAGE block above. Also covers
-   * a participant who never answers, and the reveal rules for a non-live display mode.
-   */
   @Test
   void perSubQuestionPassageAdvancesIndividuallyAndKeepsPassageContextThroughout()
       throws Exception {
@@ -306,7 +286,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     long liveSubId = liveSub.path("id").asLong();
     long blindCorrect = blindSub.path("options").get(0).path("id").asLong();
 
-    // The quiz-level BLIND mode applies to the sub-question that does not override it.
     assertThat(blindSub.path("effectiveDisplayMode").asString()).isEqualTo("BLIND");
     assertThat(liveSub.path("effectiveDisplayMode").asString()).isEqualTo("LIVE");
 
@@ -317,7 +296,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     String answererToken = join(joinCode, "Answerer");
     String silentToken = join(joinCode, "Silent");
 
-    // Unlike ENTIRE_PASSAGE, the first sub-question is displayed on its own, not as a block.
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     JsonNode displayed =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
@@ -333,7 +311,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
 
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
 
-    // A participant rejoining mid-question sees the sub-question with its passage attached.
     JsonNode midRejoin = rejoin(answererToken, sessionId);
     assertThat(midRejoin.path("currentPassage").isNull()).isTrue();
     assertThat(midRejoin.path("currentQuestion").path("passage").path("id").asLong())
@@ -344,7 +321,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     submitAnswer(sessionId, answererToken, blindSubId, blindCorrect);
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
 
-    // Reviewing a BLIND question reveals the counts that were hidden while it was live.
     JsonNode reviewRejoin = rejoin(answererToken, sessionId);
     JsonNode blindStats = reviewRejoin.path("questionStatsById").path(String.valueOf(blindSubId));
     assertThat(reviewRejoin.path("questionLifecycle").asString()).isEqualTo("REVIEWING");
@@ -353,7 +329,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
         .as("a BLIND question's counts become visible once it is under review")
         .isTrue();
 
-    // The participant who never answered sees an empty selection rather than a missing entry.
     JsonNode silentRejoin = rejoin(silentToken, sessionId);
     assertThat(silentRejoin.path("currentQuestion").path("selectedOptionIds")).isEmpty();
     assertThat(silentRejoin.path("alreadyAnswered")).isEmpty();
@@ -365,7 +340,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     assertThat(second.path("currentQuestion").path("passage").path("id").asLong())
         .isEqualTo(passageId);
 
-    // Ending while the second sub-question is still live leaves it unanswered by everyone.
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200);
 
@@ -382,7 +356,6 @@ class PassageSessionIntegrationTest extends BaseIntegrationTest {
     assertThat(scoreFor(results.path("leaderboard"), "Answerer")).isEqualTo(8);
     assertThat(scoreFor(results.path("leaderboard"), "Silent")).isZero();
 
-    // A participant who answered nothing still gets a complete, zeroed breakdown.
     JsonNode silentResults =
         getJson(
                 "/api/sessions/" + sessionId + "/my-results",

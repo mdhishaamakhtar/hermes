@@ -97,7 +97,6 @@ export function QuizEditorClient() {
   const total = questionCount(quiz);
   const locked = Boolean(runningSession);
 
-  // Running-order number of each block's first question.
   const starts: number[] = [];
   let next = 1;
   for (const block of blocks) {
@@ -140,7 +139,6 @@ export function QuizEditorClient() {
     }
   };
 
-  /** Saves a new running order; a refusal puts the saved one back. */
   const saveOrder = async (next: QuizBlock[]) => {
     const unchanged = next.every(
       (block, index) => blockKey(block) === blockKey(saved[index]),
@@ -442,10 +440,6 @@ export function QuizEditorClient() {
   );
 }
 
-/**
- * One block of the running order. It moves by its grip: dragged with a
- * pointer, or with the arrow keys once the grip has focus. Each move saves.
- */
 function DraggableBlock({
   value,
   label,
@@ -455,7 +449,6 @@ function DraggableBlock({
   children,
 }: {
   value: string;
-  /** What the block is, for the grip's accessible name. */
   label: string;
   disabled: boolean;
   onDrop: () => void;

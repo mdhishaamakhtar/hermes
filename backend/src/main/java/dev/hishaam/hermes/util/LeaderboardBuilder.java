@@ -17,13 +17,8 @@ public final class LeaderboardBuilder {
   private LeaderboardBuilder() {}
 
   /**
-   * Ranks every participant of a session, 1-based. Higher score wins; among equal scores the faster
-   * cumulative answer time wins, and join order settles whatever is still level. A participant with
-   * no graded answers is ranked on zero rather than left out.
-   *
-   * <p>Nobody on zero has beaten anybody else on zero, so they share the rank after the last scorer
-   * instead of being told apart by answer time: a player who never answered would otherwise outrank
-   * one who answered wrongly, and an all-zero board would read as a real order.
+   * Ties go to the faster cumulative answer time, then join order. Everyone on zero shares one
+   * rank: by answer time, a player who never answered would outrank one who answered wrongly.
    */
   public static List<LeaderboardEntry> rank(
       List<Participant> participants, List<ParticipantTotal> totals) {

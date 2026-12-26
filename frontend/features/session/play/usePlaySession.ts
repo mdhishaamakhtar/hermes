@@ -13,9 +13,8 @@ import { useStompClient } from "../useStompClient";
 import { initialPlayState, playReducer, type PlayAction } from "./play-state";
 
 /**
- * How long to wait for the realtime acknowledgement of an answer before
- * sending it again over HTTP. A normal round trip is well under 100ms; two
- * seconds leaves room for a poor mobile connection.
+ * A normal round trip is well under 100ms; two seconds leaves room for a poor
+ * mobile connection.
  */
 const ACK_TIMEOUT_MS = 2000;
 
@@ -32,12 +31,9 @@ function newRequestId() {
 const selectionKey = (ids: number[]) => ids.toSorted((a, b) => a - b).join(",");
 
 /**
- * A player's live session. Answers go out over STOMP and wait for an
- * acknowledgement; if none arrives they are resent over HTTP. A newer
- * selection supersedes one still in flight, so rapid taps settle on the last
- * choice rather than racing each other. A snapshot that left before the
- * server had a pick never overwrites it: a player who taps the moment they
- * return to the tab keeps what they tapped.
+ * Answers go out over STOMP and are resent over HTTP if no acknowledgement
+ * comes. A newer pick supersedes one in flight, and a snapshot never overwrites
+ * a pick the server may not have had yet.
  */
 export function usePlaySession(sessionId: string, rejoinToken: string) {
   const router = useRouter();
@@ -56,7 +52,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
   );
   /** Questions whose lock-in is sent and not yet confirmed. */
   const locking = useRef(new Set<number>());
-  /** Counts every local change to a pick or a lock. */
   const edits = useRef(0);
   /** The edit count at each question's latest local change. */
   const touched = useRef(new Map<number, number>());
@@ -94,7 +89,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
           dispatch({ type: "MISSING" });
           return false;
         }
-        // Anything else is the connection; the next reconnect tries again.
         setLoadError(err);
         return false;
       }
@@ -130,7 +124,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     );
   });
 
-  // Settle every outstanding wait when the screen goes away.
   useEffect(() => {
     const pending = acks.current;
     return () => {
@@ -167,7 +160,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     void live.resync();
   };
 
-  /** Push the wanted selection for a question until the server holds it. */
   const syncSelection = (questionId: number): Promise<boolean> => {
     const running = syncing.current.get(questionId);
     if (running) return running;
@@ -287,7 +279,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
     setLockPending((current) => ({ ...current, [questionId]: true }));
     locking.current.add(questionId);
     try {
-      // Make sure the server holds this exact selection before freezing it.
       wanted.current.set(questionId, question.selected);
       if (!(await syncSelection(questionId))) return;
 
@@ -298,7 +289,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
         questionId,
         clientRequestId: requestId,
       });
-      // Optimistic: the answer reads as locked while the ack is in flight.
       touch(questionId);
       dispatch({ type: "LOCKED", questionId, lockedIn: true });
       dispatch({ type: "SYNC", status: "idle" });
@@ -365,7 +355,6 @@ export function usePlaySession(sessionId: string, rejoinToken: string) {
 
 export type PlaySession = ReturnType<typeof usePlaySession>;
 
-/** The reducer action a live message stands for, if it changes anything. */
 function toAction(message: SessionMessage): PlayAction | null {
   switch (message.event) {
     case "QUESTION_DISPLAYED":

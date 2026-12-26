@@ -8,10 +8,8 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 /**
- * The one place a session's standings are computed — during play, at the final whistle, and on the
- * results pages afterwards — so a player's rank never changes between those screens. Read straight
- * from the graded answers in PostgreSQL, which also makes it correct after a scoring correction or
- * a Redis eviction.
+ * The one place standings are computed, so a rank never changes between screens. Read from
+ * PostgreSQL, so it survives a scoring correction or a Redis eviction.
  */
 @Service
 public class LeaderboardService {

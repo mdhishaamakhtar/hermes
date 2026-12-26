@@ -18,9 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Transactional state machine for a live session: question display and advancement, timer start and
- * expiry, and session end. Methods here perform no auth checks — callers ({@link SessionService},
- * {@code SessionTimeoutJob}) authorize first and invoke cross-bean so {@code @Transactional}
+ * No auth checks here: callers authorize first, and invoke cross-bean so {@code @Transactional}
  * applies.
  */
 @Service
@@ -54,12 +52,6 @@ public class SessionEngine {
     this.gradingService = gradingService;
   }
 
-  // ─── Session start ─────────────────────────────────────────────────────────────
-
-  /**
-   * Takes a LOBBY session live and puts its opening question (or passage block) on screen. The
-   * timer is not started; the host does that with /start-timer.
-   */
   @Transactional
   public void startSessionInternal(Long sessionId) {
     QuizSession session =
@@ -74,24 +66,15 @@ public class SessionEngine {
     session.setStartedAt(OffsetDateTime.now());
     sessionRepository.save(session);
 
-    // Nothing is current yet, so the first advance puts the opening question on screen.
     stateStore.activateSession(sessionId);
     advanceSessionInternal(sessionId);
   }
 
-  // ─── Question advancement ──────────────────────────────────────────────────────
-
-  /**
-   * Advances the session to the next question (or ends the session if no more questions remain).
-   * Handles ENTIRE_PASSAGE passages by displaying all sub-questions together. No-ops if the session
-   * is no longer ACTIVE (guards against late-firing Quartz jobs and race conditions).
-   */
   @Transactional
   public void advanceSessionInternal(Long sessionId) {
     if (stateStore.getStatus(sessionId) != SessionStatus.ACTIVE) return;
 
     QuizSnapshot snapshot = snapshotService.loadSnapshot(sessionId);
-    // A new question always goes up on the big screen, whatever it was showing.
     stateStore.clearScene(sessionId);
     QuizSnapshot.QuestionSnapshot next =
         snapshot.findNextQuestion(stateStore.getCurrentQuestionId(sessionId));
@@ -116,13 +99,6 @@ public class SessionEngine {
     updateDbCurrentQuestion(sessionId, next);
   }
 
-  // ─── Timer start / expiry ──────────────────────────────────────────────────────
-
-  /**
-   * Starts the countdown timer for the current question or ENTIRE_PASSAGE block. Transitions the
-   * question lifecycle from DISPLAYED to TIMED, records the timer start epoch for answer-time
-   * ranking, and schedules a Quartz job to fire {@link #onTimerExpired} when time runs out.
-   */
   @Transactional
   public void startTimerInternal(Long sessionId) {
     if (stateStore.getStatus(sessionId) != SessionStatus.ACTIVE) {
@@ -159,11 +135,6 @@ public class SessionEngine {
         sessionId, timeLimit, stateStore.getQuestionSequence(sessionId));
   }
 
-  /**
-   * Handles timer expiry: freezes all unfrozen answers, grades the question or passage, and
-   * transitions the lifecycle to REVIEWING. No-ops if the session is not ACTIVE or the question is
-   * not in the TIMED state (guards against stale Quartz job firings).
-   */
   @Transactional
   public void onTimerExpired(Long sessionId) {
     if (stateStore.getStatus(sessionId) != SessionStatus.ACTIVE) return;
@@ -185,23 +156,12 @@ public class SessionEngine {
     stateStore.setQuestionState(sessionId, QuestionLifecycleState.REVIEWING);
   }
 
-  // ─── Session end ───────────────────────────────────────────────────────────────
-
-  /**
-   * Ends the session, loading the snapshot internally. Convenience overload for callers that don't
-   * already hold the snapshot.
-   */
   @Transactional
   public void doEndSession(Long sessionId) {
     QuizSnapshot snapshot = snapshotService.loadSnapshot(sessionId);
     doEndSession(sessionId, snapshot);
   }
 
-  /**
-   * Ends the session: cancels any pending timer, freezes and grades the in-progress question if
-   * needed, persists ENDED status with the end timestamp, cleans up all Redis keys for the session,
-   * and broadcasts SESSION_END once the transaction commits.
-   */
   @Transactional
   public void doEndSession(Long sessionId, QuizSnapshot snapshot) {
     timerScheduler.cancelQuestionTimer(sessionId);
@@ -221,9 +181,8 @@ public class SessionEngine {
 
     if (target != null) {
       freezeAnswers(sessionId, target);
-      // The lifecycle flag lives in Redis too, so an eviction loses the signal to grade. Fall back
-      // to the durable record: anything submitted and never graded still needs scoring. An
-      // already-graded answer carries a gradedAt stamp, so this cannot double-grade.
+      // The lifecycle flag may be lost to an eviction too, so fall back to the durable record. A
+      // graded answer carries gradedAt, so this cannot double-grade.
       boolean shouldGrade =
           timedInRedis
               || answerRepository.countUngradedAnswers(sessionId, target.questionIds()) > 0;
@@ -244,8 +203,6 @@ public class SessionEngine {
     stateStore.cleanupSessionKeys(sessionId, joinCode);
     scoringStore.cleanupScoringKeys(sessionId, snapshot);
   }
-
-  // ─── Helpers ───────────────────────────────────────────────────────────────────
 
   /**
    * Resolves what the session is currently sitting on. An active ENTIRE_PASSAGE block takes
@@ -292,13 +249,11 @@ public class SessionEngine {
   }
 
   /**
-   * Puts every sub-question of the passage on screen at once and returns the last of them, which is
-   * what the current-question pointer rests on while the block is displayed.
+   * Returns the last sub-question, which is where the current-question pointer rests while the
+   * block is up.
    */
   private QuizSnapshot.QuestionSnapshot displayEntirePassage(
       Long sessionId, QuizSnapshot.PassageSnapshot passage, QuizSnapshot snapshot) {
-    // A passage only becomes current because one of its sub-questions was next in the ordering,
-    // so the list is never empty here.
     List<QuizSnapshot.QuestionSnapshot> subQuestions = snapshot.subQuestionsOf(passage);
     QuizSnapshot.QuestionSnapshot lastSub = subQuestions.getLast();
     stateStore.setCurrentQuestion(sessionId, lastSub.id());
@@ -309,7 +264,6 @@ public class SessionEngine {
     return lastSub;
   }
 
-  /** Moves the opened mark up to the furthest question the timer just opened. */
   private void recordOpened(Long sessionId, CurrentTarget target, QuizSnapshot snapshot) {
     int furthest =
         target.questionIds().stream().mapToInt(snapshot::questionPosition).max().orElse(0);

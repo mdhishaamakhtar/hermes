@@ -12,7 +12,6 @@ import {
   type PlayAction,
 } from "./play/play-state";
 
-/** A promise resolved by hand, to hold a snapshot in flight. */
 function gate() {
   let open = () => {};
   const promise = new Promise<void>((resolve) => (open = resolve));

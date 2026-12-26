@@ -3,7 +3,6 @@
 import { useEffect, useEffectEvent } from "react";
 import type { useStompClient } from "./useStompClient";
 
-/** Listens to one topic for as long as the screen is up. */
 export function useTopic<T>(
   { subscribe, unsubscribe }: ReturnType<typeof useStompClient>,
   topic: string,
@@ -17,9 +16,8 @@ export function useTopic<T>(
 }
 
 /**
- * Resyncs on arrival and whenever this tab comes back to the front. Browsers
- * suspend background tabs, sockets included, so messages may have been missed;
- * this does not wait for the socket to reconnect.
+ * Browsers suspend background tabs, sockets included, so messages may have been
+ * missed; this does not wait for the socket to reconnect.
  */
 export function useResyncOnReturn(resync: () => void) {
   const onReturn = useEffectEvent(resync);
@@ -38,7 +36,6 @@ export function useResyncOnReturn(resync: () => void) {
   }, []);
 }
 
-/** The lobby, the stage and the wrap-up are separate screens: open each at the top. */
 export function useScrollToTopOn(screen: string) {
   useEffect(() => {
     window.scrollTo(0, 0);

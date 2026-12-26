@@ -12,7 +12,6 @@ interface Organiser {
   displayName: string;
 }
 
-/** Everything behind the organiser login: the account bar, and the guard. */
 export function OrganiserShell({ children }: { children: ReactNode }) {
   useOrganiserGuard();
   const { data: organiser } = useSWR<Organiser>("/api/auth/me");

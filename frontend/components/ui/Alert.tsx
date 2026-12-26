@@ -7,10 +7,6 @@ const TONES = {
   info: { box: "border-accent/30 bg-accent/5", icon: "text-accent" },
 } as const;
 
-/**
- * An inline message about the surrounding task. A danger alert is announced
- * the moment it appears; the others wait their turn.
- */
 export function Alert({
   tone = "danger",
   children,
@@ -33,9 +29,6 @@ export function Alert({
         size={16}
         className={`mt-0.5 shrink-0 ${style.icon}`}
       />
-      {/* Where the message and its action don't both fit, the action drops
-          below the message, lined up with it, rather than squeezing it into
-          a column a word wide. */}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2.5">
         <div className="min-w-0 flex-1 basis-56">{children}</div>
         {action && <div className="shrink-0">{action}</div>}

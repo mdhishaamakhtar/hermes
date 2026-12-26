@@ -4,7 +4,6 @@ const SIZES = {
   lg: { mark: 44, text: "text-3xl" },
 } as const;
 
-/** The pixel-built mark, drawn on the same square grid as the icon set. */
 export function LogoMark({ size = 22 }: { size?: number }) {
   return (
     <svg

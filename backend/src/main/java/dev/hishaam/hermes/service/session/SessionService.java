@@ -26,9 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Organizer-facing session API: authorizes every call, validates lifecycle preconditions, and
- * delegates state transitions to {@link SessionEngine}. Each transition runs under the session's
- * {@link SessionTransitions} lock, so the precondition it checks still holds when it acts.
+ * Each transition runs under the session's {@link SessionTransitions} lock, so the precondition it
+ * checks still holds when it acts.
  */
 @Service
 public class SessionService {
@@ -38,9 +37,8 @@ public class SessionService {
   private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
   /**
-   * Join codes are read off a projector and typed on a phone, so the alphabet leaves out every
-   * character that can pass for another: 0 and O, 1, I and L, and U (read as V). 30^6 is still over
-   * 700 million codes.
+   * Read off a projector and typed on a phone, so every character that can pass for another is left
+   * out: 0 and O, 1, I and L, and U (read as V).
    */
   private static final String JOIN_CODE_CHARS = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
 
@@ -90,8 +88,6 @@ public class SessionService {
     this.participantService = participantService;
   }
 
-  // ─── Create Session ────────────────────────────────────────────────────────────
-
   @Transactional
   public SessionResponse createSession(CreateSessionRequest request, Long userId) {
     ownershipService.requireQuizOwner(request.quizId(), userId);
@@ -107,7 +103,6 @@ public class SessionService {
     QuizSnapshot snapshot = snapshotService.buildSnapshot(quiz);
     String snapshotJson = snapshotService.serialize(snapshot);
 
-    // Generate join code with atomic Redis reservation (fixes TOCTOU race)
     String joinCode = generateJoinCode();
 
     QuizSession session =
@@ -119,31 +114,21 @@ public class SessionService {
             .build();
     session = sessionRepository.save(session);
 
-    // Pipeline overwrites the "reserving" placeholder with actual session data
     stateStore.initSessionKeys(session.getId(), joinCode, snapshotJson);
 
     return toResponse(session);
   }
-
-  // ─── Start Session ─────────────────────────────────────────────────────────────
 
   public void startSession(Long sessionId, Long userId) {
     ownershipService.requireSessionOwner(sessionId, userId);
     transitions.run(sessionId, () -> engine.startSessionInternal(sessionId));
   }
 
-  // ─── Timer commands (host) ─────────────────────────────────────────────────────
-
-  /** Authorises ownership and delegates to {@link SessionEngine#startTimerInternal}. */
   public void startTimer(Long sessionId, Long userId) {
     ownershipService.requireSessionOwner(sessionId, userId);
     transitions.run(sessionId, () -> engine.startTimerInternal(sessionId));
   }
 
-  /**
-   * Cancels the Quartz job and immediately invokes {@link SessionEngine#onTimerExpired} as if the
-   * timer had elapsed naturally. Only valid when the question is in the TIMED state.
-   */
   public void endTimerEarly(Long sessionId, Long userId) {
     ownershipService.requireSessionOwner(sessionId, userId);
     transitions.run(
@@ -158,8 +143,6 @@ public class SessionService {
           engine.onTimerExpired(sessionId);
         });
   }
-
-  // ─── Advance / End (delegate to engine — cross-bean call, @Transactional works)
 
   public void advanceSession(Long sessionId, Long userId) {
     ownershipService.requireSessionOwner(sessionId, userId);
@@ -187,18 +170,13 @@ public class SessionService {
         });
   }
 
-  /**
-   * Hard-deletes a session and all its participants and answers, typically used to discard a LOBBY
-   * session the organizer never started. Performs best-effort Redis cleanup — failure is logged but
-   * does not abort the transaction.
-   */
+  /** Redis cleanup is best effort: a failure there must not keep the rows alive. */
   @Transactional
   public void abandonSession(Long sessionId, Long userId) {
     ownershipService.requireSessionOwner(sessionId, userId);
     timerScheduler.cancelQuestionTimer(sessionId);
     stateStore.clearTimer(sessionId);
 
-    // Attempt best-effort cleanup of Redis keys
     try {
       QuizSnapshot snapshot = snapshotService.loadSnapshot(sessionId);
       stateStore.cleanupSessionKeys(sessionId, null);
@@ -211,8 +189,6 @@ public class SessionService {
     participantRepository.deleteBySessionIdIn(List.of(sessionId));
     sessionRepository.deleteById(sessionId);
   }
-
-  // ─── Status / Lobby ────────────────────────────────────────────────────────────
 
   public SessionStatus getSessionStatus(Long sessionId, Long userId) {
     QuizSession session = ownershipService.requireSessionOwner(sessionId, userId);
@@ -237,12 +213,6 @@ public class SessionService {
         players);
   }
 
-  /**
-   * Returns a complete snapshot of the live session for the host reconnect flow: current
-   * question/passage, per-question answer stats, the standings, and time left on the timer. The
-   * live pointers come from Redis; the participant count falls back to PostgreSQL when Redis is
-   * cold.
-   */
   public HostSessionSyncResponse getHostSyncState(Long sessionId, Long userId) {
     QuizSession session = ownershipService.requireSessionOwner(sessionId, userId);
     QuizSnapshot snapshot = snapshotService.loadSnapshot(sessionId);
@@ -303,8 +273,7 @@ public class SessionService {
   }
 
   /**
-   * Cuts the big screen to a scene. Standings can only go up once the question on screen has been
-   * reviewed, so they never reveal anything early; the next question always cuts back.
+   * Standings can only go up once the question is reviewed, so they never reveal anything early.
    */
   public void setScene(Long sessionId, StageScene scene, Long userId) {
     ownershipService.requireSessionOwner(sessionId, userId);
@@ -323,7 +292,6 @@ public class SessionService {
         });
   }
 
-  /** Removes a player from a session that has not ended. See {@link ParticipantService}. */
   public void removeParticipant(Long sessionId, Long participantId, Long userId) {
     QuizSession session = ownershipService.requireSessionOwner(sessionId, userId);
     if (session.getStatus() == SessionStatus.ENDED) {
@@ -332,8 +300,6 @@ public class SessionService {
     transitions.run(
         sessionId, () -> participantService.removeParticipant(sessionId, participantId));
   }
-
-  // ─── Helpers ──────────────────────────────────────────────────────────────────
 
   private String generateJoinCode() {
     for (int attempt = 0; attempt < 10; attempt++) {

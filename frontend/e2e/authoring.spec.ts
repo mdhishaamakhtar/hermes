@@ -19,7 +19,6 @@ test("a host writes a quiz, is asked before losing a draft, and deletes it", asy
       .fill(text);
   }
 
-  // Leaving with the question unsaved asks first.
   await page.getByRole("link", { name: "Quizzes" }).click();
   await expect(page.getByText("Leave without saving?")).toBeVisible();
   await page.getByRole("button", { name: "Cancel" }).last().click();

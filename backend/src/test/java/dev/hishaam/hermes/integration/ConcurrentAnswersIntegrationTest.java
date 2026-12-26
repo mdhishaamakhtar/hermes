@@ -17,21 +17,13 @@ import org.springframework.http.MediaType;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Integration tests for answers arriving at the same time.
- *
- * <p>A live question is exactly that situation: everyone answers inside the same few seconds, and a
- * player's client resends over HTTP whenever a WebSocket acknowledgement is slow, so the same
- * answer can be in flight twice. The live tallies are moved by the difference between a
- * participant's previous and new selection, which only adds up if those moves never interleave.
+ * The live tallies move by the difference between a participant's previous and new selection, which
+ * only adds up if those moves never interleave.
  */
 class ConcurrentAnswersIntegrationTest extends BaseIntegrationTest {
 
   private static final int PLAYERS = 24;
 
-  /**
-   * Verifies that a room answering all at once is counted exactly: every answer lands, the tallies
-   * add up to the room, and everyone who was right is scored.
-   */
   @Test
   void aRoomAnsweringAtOnceIsTalliedExactly() throws Exception {
     Auth organiser = organiser();
@@ -67,12 +59,6 @@ class ConcurrentAnswersIntegrationTest extends BaseIntegrationTest {
     assertThat(scorers).isEqualTo(16);
   }
 
-  /**
-   * Verifies that one participant's duplicated submissions count once. The same first answer is
-   * sent from several connections together — all but one may be turned away as a conflict — and
-   * then the same change of mind likewise; after each burst the participant holds exactly one
-   * selection in the tallies, never two and never a negative.
-   */
   @Test
   void oneParticipantsDuplicateSubmissionsAreCountedOnce() throws Exception {
     Auth organiser = organiser();
@@ -166,7 +152,6 @@ class ConcurrentAnswersIntegrationTest extends BaseIntegrationTest {
         .getStatus();
   }
 
-  /** Releases every task from the same starting gun and returns their HTTP statuses. */
   private List<Integer> runTogether(List<Callable<Integer>> tasks) throws Exception {
     CountDownLatch startingGun = new CountDownLatch(1);
     try (ExecutorService pool = Executors.newFixedThreadPool(tasks.size())) {

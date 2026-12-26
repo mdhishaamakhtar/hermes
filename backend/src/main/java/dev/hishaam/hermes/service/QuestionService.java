@@ -131,7 +131,7 @@ public class QuestionService {
         question.isPoll());
   }
 
-  /** A poll has no right answer, so whatever points its options were sent with, they score 0. */
+  /** A poll has no right answer, so its options score 0 whatever points they were sent with. */
   private static List<OptionRequest> normalizedOptions(List<OptionRequest> options, boolean poll) {
     if (!poll) return options;
     return options.stream()
@@ -190,10 +190,8 @@ public class QuestionService {
   }
 
   /**
-   * Merges the requested options into the existing collection without deleting options that have
-   * historical participant answer selections. Options matching by orderIndex are updated in-place,
-   * preserving their database IDs. New options are added. Options removed from the request are only
-   * deleted if no participant has ever selected them; otherwise a conflict error is thrown.
+   * Options are matched by orderIndex and updated in place, so the ids past answers point at stay
+   * valid. One that was ever picked can't be removed.
    */
   private void mergeOptions(Question question, List<OptionRequest> optionRequests) {
     Map<Integer, AnswerOption> existingByOrderIndex = new HashMap<>();
@@ -209,7 +207,6 @@ public class QuestionService {
 
       AnswerOption existing = existingByOrderIndex.get(orderIndex);
       if (existing != null) {
-        // Update in-place — preserves the database ID so historical answers remain valid
         existing.setText(req.normalizedText());
         existing.setPointValue(req.pointValue());
       } else {
@@ -225,7 +222,6 @@ public class QuestionService {
       }
     }
 
-    // Remove options that are no longer in the request
     List<AnswerOption> toRemove =
         question.getOptions().stream()
             .filter(o -> !requestedOrderIndexes.contains(o.getOrderIndex()))
@@ -254,7 +250,6 @@ public class QuestionService {
     }
 
     long positiveOptionCount = optionRequests.stream().filter(o -> o.pointValue() > 0).count();
-    // A poll has no answer key to check.
     if (!poll && questionType == QuestionType.SINGLE_SELECT && positiveOptionCount != 1) {
       throw AppException.badRequest(
           "SINGLE_SELECT questions must have exactly one option with pointValue > 0");

@@ -11,10 +11,8 @@ import { fade } from "@/lib/motion";
 import { StationClock, Tally, type TallyState } from "./OnAir";
 
 /**
- * The header every live screen shares: the tally says where the session
- * is, the station clock runs on the host's screen. The mark does not link
- * home: one stray tap must not pull a host or a player out of a running
- * session.
+ * The mark does not link home: one stray tap must not pull anyone out of a
+ * running session.
  */
 export function SessionTopBar({
   connected,
@@ -26,7 +24,6 @@ export function SessionTopBar({
   connected: boolean;
   participantCount: number;
   tally: TallyState;
-  /** The station clock, for the screen the room watches. */
   clock?: boolean;
   children?: ReactNode;
 }) {
@@ -44,12 +41,6 @@ export function SessionTopBar({
 /** A drop shorter than this is a routine reconnect, not news. */
 const OFFLINE_GRACE_MS = 1500;
 
-/**
- * Silent while the socket is up. When it drops (usually a phone that slept
- * or switched networks) it says so, so nobody mistakes a stale screen for a
- * frozen quiz. The quick reconnect a tab makes when it comes back to the
- * front passes without a flicker.
- */
 export function ConnectionStatus({ connected }: { connected: boolean }) {
   const [offline, setOffline] = useState(false);
   useEffect(() => {
@@ -91,10 +82,6 @@ export function PlayerCount({ count }: { count: number }) {
   );
 }
 
-/**
- * Reading text that belongs to the questions on stage. Long passages fold
- * to a few lines on small screens so the question stays in reach.
- */
 export function PassagePanel({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 420;

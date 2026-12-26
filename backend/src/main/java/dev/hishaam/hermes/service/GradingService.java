@@ -19,10 +19,6 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Grading orchestration: computes scores via {@link ScoreCalculator}, persists them, and broadcasts
- * the results. Also handles host scoring corrections (re-grades).
- */
 @Service
 public class GradingService {
 
@@ -48,11 +44,6 @@ public class GradingService {
     this.scoreCalculator = scoreCalculator;
   }
 
-  /**
-   * Grades the frozen answers to the given questions — one standalone question, or every
-   * sub-question of an ENTIRE_PASSAGE block — then reveals each answer key and sends the standings
-   * once for the lot.
-   */
   @Transactional
   public void grade(Long sessionId, QuizSnapshot snapshot, List<Long> questionIds) {
     Long timerStartedAt = stateStore.getTimerStartedAt(sessionId);
@@ -84,11 +75,6 @@ public class GradingService {
     eventPublisher.publishLeaderboard(sessionId);
   }
 
-  /**
-   * Host corrects the answer key for a question: validates ownership and lifecycle, rewrites the
-   * snapshot's point values, re-scores the frozen answers against them, and broadcasts the
-   * corrected key and standings.
-   */
   @Transactional
   public void correctScoring(
       Long sessionId, Long questionId, ScoringCorrectionRequest request, Long userId) {
@@ -131,8 +117,7 @@ public class GradingService {
   }
 
   /**
-   * What each player scored on one question, sent with its answer key so every phone shows the
-   * server's figure rather than recomputing it.
+   * Sent with the answer key, so every phone shows the server's figure rather than recomputing it.
    */
   private static Map<Long, Integer> scoresByParticipant(List<ParticipantAnswer> answers) {
     Map<Long, Integer> scores = new LinkedHashMap<>();

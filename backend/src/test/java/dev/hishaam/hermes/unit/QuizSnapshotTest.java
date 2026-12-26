@@ -14,19 +14,8 @@ import java.util.Map;
 import java.util.Objects;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for quiz snapshot ordering and correction helpers.
- *
- * <p>This class covers the record-level behavior in {@link QuizSnapshot}: ordering, lookups,
- * computed positions, and scoring corrections. It does not test any service-layer logic or any
- * external persistence.
- */
 class QuizSnapshotTest {
 
-  /**
-   * Verifies that passage sub-questions and standalone questions are merged into one global
-   * presentation order and that next-question lookup follows that order correctly.
-   */
   @Test
   void ordersStandaloneAndPassageQuestionsByGlobalQuizPosition() {
     QuizSnapshot snapshot =
@@ -52,10 +41,6 @@ class QuizSnapshotTest {
     assertThat(snapshot.questionPosition(4L)).isEqualTo(4);
   }
 
-  /**
-   * Verifies that correcting one question replaces only that question's option values and stamps
-   * the correction timestamp without mutating the rest of the snapshot.
-   */
   @Test
   void correctedScoringReplacesOnlyTargetQuestionOptionsAndStampsCorrectionTime() {
     OffsetDateTime correctedAt = OffsetDateTime.parse("2026-01-01T00:00:00Z");
@@ -95,12 +80,6 @@ class QuizSnapshotTest {
         false);
   }
 
-  /**
-   * Verifies the {@code require*} lookups used everywhere an id is already known to belong to the
-   * snapshot. They must return the entry when present and fail loudly when it is not — the services
-   * rely on that so a snapshot that has drifted from live session state cannot be silently skipped
-   * into a wrong score or a blank screen.
-   */
   @Test
   void requireLookupsReturnTheEntryOrFailLoudly() {
     QuizSnapshot snapshot =
@@ -124,7 +103,6 @@ class QuizSnapshotTest {
         .hasMessage("Passage not found in session snapshot");
   }
 
-  /** Verifies sub-questions are resolved in presentation order regardless of id order. */
   @Test
   void subQuestionsOfResolvesInPresentationOrder() {
     QuizSnapshot.PassageSnapshot passage =
@@ -143,10 +121,6 @@ class QuizSnapshotTest {
         .containsExactly(1L, 2L, 3L);
   }
 
-  /**
-   * Verifies the lookups that legitimately tolerate an unknown id: advancing from a question that
-   * is not in this snapshot, and asking for the position of one.
-   */
   @Test
   void orderingHelpersTolerateIdsThatAreNotInTheSnapshot() {
     QuizSnapshot snapshot =
@@ -160,10 +134,6 @@ class QuizSnapshotTest {
     assertThat(snapshot.findPassage(999L)).isNull();
   }
 
-  /**
-   * Verifies that a sub-question whose passage is missing from the snapshot still sorts by its own
-   * index rather than throwing — ordering has to stay total even on inconsistent data.
-   */
   @Test
   void globalSortKeyFallsBackToTheQuestionIndexWhenThePassageIsMissing() {
     QuizSnapshot.QuestionSnapshot orphan = question(1L, 7, 999L);

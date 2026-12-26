@@ -38,14 +38,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * Unit tests for the parts of {@link SessionService} that depend on infrastructure misbehaving.
- *
- * <p>Join-code collisions and Redis outages are both real but rare, and neither can be provoked
- * against a live Testcontainers stack — a random six-character code effectively never repeats, and
- * a healthy Redis never throws. Everything else about sessions is covered end to end by the
- * integration suites.
- */
+/** Join-code collisions and Redis outages can't be provoked against a live stack. */
 @ExtendWith(MockitoExtension.class)
 class SessionServiceTest {
 
@@ -85,7 +78,6 @@ class SessionServiceTest {
           .thenAnswer(invocation -> invocation.<QuizSession>getArgument(0));
     }
 
-    /** A code that is already reserved is discarded and a fresh one drawn, transparently. */
     @Test
     void collidingJoinCodesAreRetriedUntilOneIsReserved() {
       quizWithOneQuestion();
@@ -102,10 +94,6 @@ class SessionServiceTest {
       verify(sessionRepository).save(any());
     }
 
-    /**
-     * If ten draws in a row collide, something is badly wrong with the code space — fail loudly
-     * rather than loop or hand out a duplicate that would route participants to another session.
-     */
     @Test
     void exhaustingEveryAttemptFailsInsteadOfIssuingADuplicateCode() {
       Quiz quiz =
@@ -129,7 +117,6 @@ class SessionServiceTest {
       verify(sessionRepository, never()).save(any());
     }
 
-    /** A quiz with no questions cannot be run, and must not consume a join code. */
     @Test
     void sessionsAreRefusedForQuizzesWithoutQuestions() {
       when(quizRepository.findByIdWithQuestions(QUIZ_ID))
@@ -147,10 +134,6 @@ class SessionServiceTest {
   @Nested
   class Abandon {
 
-    /**
-     * A Redis failure while cleaning up must be swallowed so the PostgreSQL rows are still deleted
-     * — otherwise an evicted snapshot would leave an undeletable session behind.
-     */
     @Test
     void abandonDeletesPersistedRowsEvenWhenRedisCleanupFails() {
       when(snapshotService.loadSnapshot(SESSION_ID))
@@ -167,7 +150,6 @@ class SessionServiceTest {
       verify(sessionRepository).deleteById(SESSION_ID);
     }
 
-    /** With Redis healthy, both the state and scoring key sets are cleaned before the rows go. */
     @Test
     void abandonCleansRedisStateAndScoringKeysWhenTheSnapshotLoads() {
       QuizSnapshot snapshot = new QuizSnapshot(QUIZ_ID, "Quiz", List.of(), List.of(), false);
@@ -180,7 +162,6 @@ class SessionServiceTest {
       verify(sessionRepository).deleteById(SESSION_ID);
     }
 
-    /** Ownership is checked before anything is touched, so a failed check deletes nothing. */
     @Test
     void abandonDeletesNothingWhenOwnershipCheckFails() {
       when(ownershipService.requireSessionOwner(SESSION_ID, USER_ID))

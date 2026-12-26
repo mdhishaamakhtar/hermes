@@ -26,15 +26,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-/**
- * Unit tests for {@link AnswerWebSocketHandler}'s acknowledgement addressing and failure handling.
- *
- * <p>The handler is the outermost frame of the answer path: nothing above it can turn an exception
- * into a response, so anything it lets escape is lost inside Spring's messaging machinery with the
- * participant left waiting. These tests cover the cases a live STOMP client cannot produce on
- * demand — a request with no correlation id to acknowledge, and a non-{@link AppException} failure
- * from the service layer.
- */
+/** Cases a live STOMP client cannot produce on demand. */
 @ExtendWith(MockitoExtension.class)
 class AnswerWebSocketHandlerTest {
 
@@ -56,10 +48,6 @@ class AnswerWebSocketHandlerTest {
     return new LockInRequest("token", QUESTION_ID, clientRequestId);
   }
 
-  /**
-   * A fire-and-forget client that sends no correlation id still gets its answer recorded, but there
-   * is nothing to acknowledge against, so no per-user frame is emitted.
-   */
   @Test
   void answersWithoutACorrelationIdAreRecordedButNotAcknowledged() {
     handler.submitAnswer(SESSION_ID, answer(null), PARTICIPANT);
@@ -71,7 +59,6 @@ class AnswerWebSocketHandlerTest {
     verifyNoInteractions(eventPublisher);
   }
 
-  /** With no authenticated STOMP user there is no queue to address, so nothing is published. */
   @Test
   void answersFromAnUnidentifiedSessionAreNotAcknowledged() {
     handler.submitAnswer(SESSION_ID, answer("req-1"), null);
@@ -80,10 +67,6 @@ class AnswerWebSocketHandlerTest {
     verifyNoInteractions(eventPublisher);
   }
 
-  /**
-   * An unexpected failure — a dropped database connection rather than a rules violation — must be
-   * reported to the participant as a generic internal error, not leak the underlying message.
-   */
   @Test
   void unexpectedServiceFailuresBecomeAnInternalErrorRejection() {
     doThrow(new IllegalStateException("connection reset"))
@@ -98,7 +81,6 @@ class AnswerWebSocketHandlerTest {
             "ws:1", "req-1", QUESTION_ID, "INTERNAL_ERROR", "Failed to save answer", false);
   }
 
-  /** The same fallback applies to lock-in, flagged as a lock-in rejection. */
   @Test
   void unexpectedLockInFailuresBecomeAnInternalErrorRejection() {
     doThrow(new IllegalStateException("connection reset"))
@@ -113,7 +95,6 @@ class AnswerWebSocketHandlerTest {
             "ws:1", "req-2", QUESTION_ID, "INTERNAL_ERROR", "Failed to lock in answer", true);
   }
 
-  /** A rules violation keeps its own code and message rather than being flattened. */
   @Test
   void applicationExceptionsKeepTheirCodeAndMessage() {
     doThrow(AppException.conflict("Question is no longer active"))

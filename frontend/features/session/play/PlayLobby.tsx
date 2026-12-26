@@ -45,7 +45,6 @@ export function PlayLobby({
           <p className="mt-4 text-xl text-muted">{session.title}</p>
         )}
 
-        {/* The status line sits on the same baseline as "players here". */}
         <div className="mt-12 flex [align-items:last_baseline] justify-between gap-6 border-t border-border pt-6">
           <p className="flex items-center gap-2.5 text-foreground">
             <span aria-hidden className="live-dot text-accent" />

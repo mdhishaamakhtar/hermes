@@ -15,7 +15,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ParticipantAnswerRepository extends JpaRepository<ParticipantAnswer, Long> {
 
-  /** A participant's score and answer time summed over every question of a session. */
   record ParticipantTotal(Long participantId, long score, long answerTimeMs) {}
 
   @Query("SELECT a FROM ParticipantAnswer a WHERE a.sessionId = :sessionId")
@@ -31,10 +30,8 @@ public interface ParticipantAnswerRepository extends JpaRepository<ParticipantAn
       @Param("participantId") Long participantId, @Param("questionId") Long questionId);
 
   /**
-   * The same lookup, holding a row lock until the transaction ends. Answer changes read the
-   * previous selection and then move the live tallies by the difference, so two changes from one
-   * participant must not overlap — and a player's client does send duplicates, retrying over HTTP
-   * when a WebSocket acknowledgement is slow.
+   * Holds a row lock: answer changes move the live tallies by the difference from the previous
+   * selection, and a player's client does send duplicates.
    */
   @Lock(LockModeType.PESSIMISTIC_WRITE)
   @Query(
@@ -64,11 +61,7 @@ public interface ParticipantAnswerRepository extends JpaRepository<ParticipantAn
   @Query("DELETE FROM ParticipantAnswer a WHERE a.participantId = :participantId")
   void deleteByParticipantId(@Param("participantId") Long participantId);
 
-  /**
-   * Counts submitted answers the grading engine has never scored. Used when ending a session whose
-   * Redis lifecycle state is gone, to decide whether the in-progress question still needs grading.
-   * Already-graded answers count zero, so this cannot trigger a double grade.
-   */
+  /** Decides whether a session whose Redis state is gone still has a question to grade. */
   @Query(
       "SELECT COUNT(a) FROM ParticipantAnswer a"
           + " WHERE a.sessionId = :sessionId AND a.questionId IN :questionIds"

@@ -51,9 +51,8 @@ public class AnswerWebSocketHandler {
   }
 
   /**
-   * Runs the action and tells the sender how it went on their private queue. There is nobody to
-   * tell when the frame carries no correlation id or the connection has no principal, so those are
-   * processed without an acknowledgement.
+   * A frame with no correlation id has nobody to tell, so it is processed without an
+   * acknowledgement.
    */
   private void acknowledge(
       Principal principal,

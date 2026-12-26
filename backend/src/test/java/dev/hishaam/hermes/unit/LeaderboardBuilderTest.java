@@ -10,18 +10,8 @@ import dev.hishaam.hermes.util.LeaderboardBuilder;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for leaderboard ranking.
- *
- * <p>This class verifies the pure ranking logic only: ordering, rank assignment and the two
- * tie-breaks. It does not exercise any database, Redis, or session orchestration code.
- */
 class LeaderboardBuilderTest {
 
-  /**
-   * Verifies that entries are sorted by score in descending order and that ranks are assigned
-   * sequentially from one, whatever order the participants and totals arrive in.
-   */
   @Test
   void ranksParticipantsByScoreInDescendingOrder() {
     List<LeaderboardEntry> ranked =
@@ -39,10 +29,6 @@ class LeaderboardBuilderTest {
             tuple(1, 10L, "Ava", 30L), tuple(2, 20L, "Noah", 15L), tuple(3, 30L, "Mia", 5L));
   }
 
-  /**
-   * Verifies that equal scores are separated by the faster cumulative answer time, and that join
-   * order — the participant id — settles a tie on both.
-   */
   @Test
   void breaksScoreTiesByAnswerTimeAndThenByJoinOrder() {
     List<LeaderboardEntry> ranked =
@@ -64,10 +50,6 @@ class LeaderboardBuilderTest {
             tuple(4, "Level, joined later"));
   }
 
-  /**
-   * Verifies that a participant with no graded answers still appears, ranked on zero, rather than
-   * dropping off the board.
-   */
   @Test
   void participantsWithoutAnyGradedAnswersAreRankedOnZero() {
     List<LeaderboardEntry> ranked =
@@ -80,10 +62,6 @@ class LeaderboardBuilderTest {
         .containsExactly(tuple(1, "Scorer", 10L), tuple(2, "Silent", 0L));
   }
 
-  /**
-   * Verifies that everyone on zero shares the rank after the last scorer, whatever their answer
-   * times: nobody on zero beat anybody else on zero.
-   */
   @Test
   void everyoneOnZeroSharesTheRankAfterTheLastScorer() {
     List<LeaderboardEntry> ranked =

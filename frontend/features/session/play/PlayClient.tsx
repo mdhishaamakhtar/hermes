@@ -11,7 +11,6 @@ import { PlayStage } from "./PlayStage";
 import { PlayEnded, PlayUnavailable } from "./PlayStatus";
 import { usePlaySession } from "./usePlaySession";
 
-/** A player's phone. The rejoin token stored on it says who they are. */
 export function PlayClient() {
   const { id } = useParams<{ id: string }>();
   const isClient = useIsClient();

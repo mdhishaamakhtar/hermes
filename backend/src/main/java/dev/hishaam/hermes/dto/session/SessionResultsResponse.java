@@ -33,10 +33,6 @@ public record SessionResultsResponse(
 
   public record LeaderboardEntry(int rank, Long participantId, String displayName, long score) {}
 
-  /**
-   * One player's session: their standing, how many they got right of the questions asked, and every
-   * answer they gave, for the organiser's per-player view and its export.
-   */
   public record PlayerResult(
       Long participantId,
       String displayName,

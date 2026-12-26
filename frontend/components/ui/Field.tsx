@@ -9,7 +9,6 @@ interface FieldProps {
   error?: string | null;
 }
 
-/** Ids for a control and its message, so screen readers announce both. */
 function useFieldIds(idProp: string | undefined, { hint, error }: FieldProps) {
   const generated = useId();
   const id = idProp ?? generated;
@@ -18,9 +17,7 @@ function useFieldIds(idProp: string | undefined, { hint, error }: FieldProps) {
 }
 
 /**
- * Label, control, and one message beneath it: the error when there is one,
- * otherwise the hint. Use directly for custom controls; TextField and
- * TextAreaField wrap it for plain inputs.
+ * For custom controls; TextField and TextAreaField wrap it for plain inputs.
  */
 export function Field({
   id,

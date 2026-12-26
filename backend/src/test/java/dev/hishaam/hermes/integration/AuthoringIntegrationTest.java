@@ -8,16 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for writing quizzes: quizzes that need no event, the sample quiz, duplicating a
- * question or a whole quiz, reordering, and a discarded run leaving the quiz's history.
- */
 class AuthoringIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that a quiz made without an event lands in the organiser's own quizzes, shows in the
-   * quiz list, and that the catch-all event behind it never shows as an event.
-   */
   @Test
   void aQuizNeedsNoEventAndTheCatchAllStaysOutOfTheEventList() throws Exception {
     Auth organiser = organiser();
@@ -46,7 +38,6 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
         .containsExactly("Trivia Night");
   }
 
-  /** Verifies that the sample quiz arrives complete and can be run straight away. */
   @Test
   void theSampleQuizIsReadyToRun() throws Exception {
     Auth organiser = organiser();
@@ -58,10 +49,6 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions", organiser, Map.of("quizId", sample.path("id").asLong()), 201);
   }
 
-  /**
-   * Verifies that a duplicated question lands right after its original, pushing the rest down, and
-   * that a duplicated quiz copies every passage, question and option.
-   */
   @Test
   void duplicatesLandBesideTheirOriginal() throws Exception {
     Auth organiser = organiser();
@@ -85,10 +72,6 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
     assertThat(copy.path("questions").get(0).path("options")).hasSize(2);
   }
 
-  /**
-   * Verifies that a reorder sets the running order, and that one missing a block is refused rather
-   * than applied.
-   */
   @Test
   void reorderingSetsTheRunningOrderAndRefusesAStaleList() throws Exception {
     Auth organiser = organiser();
@@ -115,7 +98,6 @@ class AuthoringIntegrationTest extends BaseIntegrationTest {
         409);
   }
 
-  /** Verifies that a finished run the host discards is gone from the quiz's past sessions. */
   @Test
   void aDiscardedRunLeavesNoTrace() throws Exception {
     Auth organiser = organiser();

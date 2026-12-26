@@ -6,9 +6,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * A player's live view, rebuilt after a reconnect. {@code myScores} holds what the player earned on
- * each graded question still on screen, keyed by question id, so a reconnect during the review
- * shows the same verdict the reveal did.
+ * {@code myScores} holds what the player earned on each graded question still on screen, by
+ * question id.
  */
 public record RejoinResponse(
     Long participantId,

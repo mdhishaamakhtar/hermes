@@ -26,7 +26,6 @@ export function PlayEnded() {
   );
 }
 
-/** For a device that is not, or is no longer, a player in this session. */
 export function PlayUnavailable({
   reason,
   onRetry,

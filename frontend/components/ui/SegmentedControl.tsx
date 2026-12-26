@@ -20,10 +20,6 @@ interface SegmentedControlProps<T extends string> {
   disabled?: boolean;
 }
 
-/**
- * A single choice among a few options, all visible at once. An ARIA radio
- * group: one tab stop, arrow keys move and select, the selection slides.
- */
 export function SegmentedControl<T extends string>({
   id,
   value,

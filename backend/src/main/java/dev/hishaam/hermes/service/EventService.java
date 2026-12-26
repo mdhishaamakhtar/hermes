@@ -48,7 +48,6 @@ public class EventService {
         .toList();
   }
 
-  /** Where the organiser's quizzes without an event live, made the first time one needs it. */
   @Transactional
   public Event defaultEvent(Long userId) {
     return eventRepository

@@ -22,23 +22,12 @@ interface AnswerOptionProps {
   state?: OptionState;
   /** Share of responses, 0 to 1, drawn as a fill behind the text. */
   share?: number;
-  /** Right-hand detail: a count, points, or a status mark. */
   aside?: ReactNode;
-  /**
-   * `xl` for a lone question on a large stage; `screen` for the big screen,
-   * where the tile scales with the projector rather than the page, and
-   * `screen-sm` for the big screen when it shares the frame with a passage
-   * or another question.
-   */
   size?: "md" | "lg" | "xl" | "screen" | "screen-sm";
-  /** The player committed to this pick; the letter becomes a lock. */
   locked?: boolean;
-  /** Makes the tile a toggle the player presses to choose it. */
   onPress?: () => void;
   disabled?: boolean;
-  /** Multi-select tiles behave as checkboxes, single-select as radios. */
   role?: "radio" | "checkbox";
-  /** Set by a group that moves focus with the arrow keys. */
   tabIndex?: number;
 }
 
@@ -75,11 +64,6 @@ const ASIDE_SIZE = {
   "screen-sm": "text-[clamp(0.875rem,2vh,1.5rem)]",
 };
 
-/**
- * An answer, in any context: the host's stage, a player's phone, results.
- * The letter and colour are the option's identity; `state` says what it
- * means right now. The response fill springs to its share as answers land.
- */
 export function AnswerOption({
   index,
   text,
@@ -120,8 +104,6 @@ export function AnswerOption({
       <span
         className={`option-letter relative overflow-hidden ${LETTER_SIZE[size]}`}
       >
-        {/* The mark stamps in when the tile's meaning changes: a lock on
-            commit, a tick or cross on the reveal. */}
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span
             key={glyph ?? "letter"}

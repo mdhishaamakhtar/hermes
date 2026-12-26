@@ -1,8 +1,3 @@
-/**
- * Display formatting. Every number, clock, date, and count a person reads goes
- * through here, so the whole app agrees on how "1,240", "+10", and "0:07" look.
- */
-
 const numberFormat = new Intl.NumberFormat("en-US");
 const pluralRules = new Intl.PluralRules("en-US");
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -68,11 +63,7 @@ export function formatDate(iso: string | null | undefined): string | null {
   return formatTimestamp(iso, dateFormat);
 }
 
-/**
- * "Sep 26, 7:05 PM", for things that happen more than once a day, like the
- * same quiz run for three classes. The year is said only when it isn't this
- * one: "Sep 26, 2025, 7:05 PM".
- */
+/** "Sep 26, 7:05 PM"; the year is said only when it isn't this one. */
 export function formatDateTime(iso: string | null | undefined): string | null {
   if (!iso) return null;
   const thisYear = new Date(iso).getFullYear() === new Date().getFullYear();
@@ -91,7 +82,6 @@ function formatTimestamp(
   return Number.isNaN(date.getTime()) ? null : format.format(date);
 }
 
-/** Share of a whole, rounded: 7 of 24 → 29. Zero when there is no whole. */
 export function percent(part: number, whole: number): number {
   return whole > 0 ? Math.round((part / whole) * 100) : 0;
 }

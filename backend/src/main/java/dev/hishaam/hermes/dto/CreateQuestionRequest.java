@@ -16,7 +16,6 @@ public record CreateQuestionRequest(
     @NotEmpty List<@Valid OptionRequest> options,
     Boolean poll) {
 
-  /** Whether the question is a poll; left out, it isn't. */
   public boolean asPoll() {
     return Boolean.TRUE.equals(poll);
   }

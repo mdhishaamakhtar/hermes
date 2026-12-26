@@ -11,10 +11,6 @@ import { HostStage } from "./HostStage";
 import { SessionLoadError } from "./SessionLoadError";
 import { useHostSession } from "./useHostSession";
 
-/**
- * The controller: the host's private view of the show, sized to fit a phone
- * so they can walk the room. The room itself watches the big screen.
- */
 export function HostClient() {
   const { id } = useParams<{ id: string }>();
   useOrganiserGuard();

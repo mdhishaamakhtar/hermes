@@ -39,16 +39,7 @@ import org.springframework.transaction.support.AbstractPlatformTransactionManage
 import org.springframework.transaction.support.DefaultTransactionStatus;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Unit tests for {@link SessionEventPublisher}'s delivery guards.
- *
- * <p>The publisher starts with the broker marked unavailable and only opens up once Spring reports
- * the broker online, so every integration test runs exclusively on the happy path. What is untested
- * there is precisely what matters when things go wrong: a broker that drops out mid-session must
- * degrade quietly rather than fail the host's request, and per-user acknowledgements must be
- * skipped for clients that supplied nothing to correlate them with. Session-end messages also wait
- * for the caller's transaction, so they are tested against its commit and rollback.
- */
+/** The integration tests only ever see a healthy broker. */
 @ExtendWith(MockitoExtension.class)
 class SessionEventPublisherTest {
 
@@ -78,7 +69,6 @@ class SessionEventPublisherTest {
     brokerOnline();
   }
 
-  /** A publisher that has never seen a broker-up event must not attempt any delivery. */
   @Test
   void nothingIsSentBeforeTheBrokerReportsItselfOnline() {
     brokerOffline();
@@ -90,7 +80,6 @@ class SessionEventPublisherTest {
     verifyNoInteractions(messaging);
   }
 
-  /** Once the broker drops out mid-session, broadcasts are dropped instead of thrown. */
   @Test
   void broadcastsAreDroppedQuietlyAfterTheBrokerGoesOffline() {
     publisher.publishParticipantJoined(SESSION_ID, 1, 9L, "Ada");
@@ -100,11 +89,9 @@ class SessionEventPublisherTest {
     publisher.publishParticipantJoined(SESSION_ID, 2, 9L, "Ada");
     publisher.publishAnswerRejected("ws:1", "req-1", QUESTION_ID, "CONFLICT", "nope", false);
 
-    // Only the first, pre-offline broadcast reached the template.
     verify(messaging, times(1)).convertAndSend(anyString(), (Object) any());
   }
 
-  /** A broker that rejects a message must not surface as a failed host request. */
   @Test
   void deliveryFailuresAreSwallowedRatherThanPropagated() {
     doThrow(new MessageDeliveryException("relay refused"))
@@ -118,7 +105,6 @@ class SessionEventPublisherTest {
     publisher.publishAnswerAccepted("ws:1", "req-1", QUESTION_ID, false);
   }
 
-  /** Both acknowledgement kinds go to the named user's private queue, never to a topic. */
   @Test
   void acknowledgementsReachTheNamedUser() {
     publisher.publishAnswerAccepted("ws:1", "req-1", QUESTION_ID, false);
@@ -143,10 +129,6 @@ class SessionEventPublisherTest {
             });
   }
 
-  /**
-   * Clients fetch results the moment SESSION_END lands, so nothing goes out until the session's
-   * ENDED status has committed. The organiser's copy carries the final standings.
-   */
   @Test
   void sessionEndWaitsForTheCommitAndCarriesTheFinalStandings() {
     List<SessionResultsResponse.LeaderboardEntry> standings =
@@ -169,10 +151,6 @@ class SessionEventPublisherTest {
     assertThat(analytics.getValue().totalParticipants()).isEqualTo(1);
   }
 
-  /**
-   * The organiser's controller sees every count whatever the display mode, while players of a
-   * CODE_DISPLAY question hear nothing until it is reviewed.
-   */
   @Test
   void theOrganiserGetsEveryCountWhilePlayersFollowTheDisplayMode() {
     QuizSnapshot.QuestionSnapshot question =
@@ -200,7 +178,6 @@ class SessionEventPublisherTest {
         .convertAndSend(eq(WsTopics.sessionQuestion(SESSION_ID)), any(Object.class));
   }
 
-  /** A rolled-back end never happened, so participants must not be told the session is over. */
   @Test
   void sessionEndIsDroppedWhenTheTransactionRollsBack() {
     transaction.executeWithoutResult(status -> {
@@ -211,7 +188,6 @@ class SessionEventPublisherTest {
     verifyNoInteractions(messaging);
   }
 
-  /** Without a transaction there is no commit to wait for, so SESSION_END goes out at once. */
   @Test
   void sessionEndIsSentAtOnceOutsideATransaction() {
     publisher.publishSessionEnd(SESSION_ID);

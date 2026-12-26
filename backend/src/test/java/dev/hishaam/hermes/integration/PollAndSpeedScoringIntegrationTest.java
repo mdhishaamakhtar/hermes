@@ -8,18 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for the two newer formats: a poll, which has no right answer and scores
- * nothing, and speed scoring, under which a right answer earns at most its points and never less
- * than half of them.
- */
 class PollAndSpeedScoringIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that a poll saves with no answer key whatever points it is sent, scores nobody, and is
-   * marked as a poll on the results; and that a speed-scored right answer lands between half and
-   * all of its points, with the rule announced to the host.
-   */
   @Test
   void aPollScoresNobodyAndSpeedScoringKeepsBetweenHalfAndAllThePoints() throws Exception {
     Auth organiser = organiser();

@@ -4,7 +4,6 @@ import { LoadError } from "@/components/LoadError";
 import { TopBar } from "@/components/TopBar";
 import type { HostSession } from "./useHostSession";
 
-/** Either of the host's live screens, when its session won't load. */
 export function SessionLoadError({
   session,
 }: {

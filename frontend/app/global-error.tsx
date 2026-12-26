@@ -6,9 +6,8 @@ import { display, mono, sans } from "./fonts";
 import "./globals.css";
 
 /*
- * Replaces the root layout when the layout itself throws, so it brings its
- * own document, stylesheet, and fonts. Metadata exports are not supported
- * here; React's <title> stands in.
+ * Stands in for the root layout when that throws, so it brings its own
+ * document. Metadata exports aren't supported here; React's <title> is.
  */
 export default function GlobalError({
   error,

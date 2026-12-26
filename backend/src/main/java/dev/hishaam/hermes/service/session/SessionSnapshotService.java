@@ -14,10 +14,6 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Builds, serializes, and persists the immutable quiz snapshot a session runs against. The snapshot
- * JSON is cached in Redis with a PostgreSQL fallback.
- */
 @Service
 public class SessionSnapshotService {
 
@@ -34,7 +30,6 @@ public class SessionSnapshotService {
     this.stateStore = stateStore;
   }
 
-  /** Captures the quiz's questions, options, and passages as an immutable snapshot. */
   public QuizSnapshot buildSnapshot(Quiz quiz) {
     List<QuizSnapshot.QuestionSnapshot> questions =
         quiz.getQuestions().stream()
@@ -80,7 +75,6 @@ public class SessionSnapshotService {
     }
   }
 
-  /** Persists the updated snapshot to both Redis and PostgreSQL. */
   public void updateSnapshot(Long sessionId, QuizSnapshot updated) {
     String json = serialize(updated);
     stateStore.setSnapshotJson(sessionId, json);
@@ -92,11 +86,6 @@ public class SessionSnapshotService {
         });
   }
 
-  /**
-   * Loads the snapshot for the given session, checking Redis first and falling back to the {@code
-   * snapshot} column in PostgreSQL. Re-populates Redis on a cache miss so subsequent loads are
-   * served from memory.
-   */
   public QuizSnapshot loadSnapshot(Long sessionId) {
     String json = stateStore.getSnapshotJson(sessionId);
     if (json == null || json.isEmpty()) {

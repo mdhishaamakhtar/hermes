@@ -9,19 +9,11 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Integration tests for what a player can learn by rejoining.
- *
- * <p>The rejoin endpoint is public and can be called at any moment — including halfway through the
- * countdown, by a player who never lost their connection at all. So its response must never run
- * ahead of the event stream: no answer key before the question is reviewed, and no tallies the
- * question's display mode is holding back.
+ * The rejoin endpoint is public and can be called at any moment, so it must never run ahead of the
+ * event stream.
  */
 class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that the answer key stays out of the rejoin response while the question is on screen
-   * and while its timer runs, and only appears once the question has been reviewed.
-   */
   @Test
   void theAnswerKeyIsWithheldUntilTheQuestionIsReviewed() throws Exception {
     Auth organiser = organiser();
@@ -49,11 +41,6 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
         .isEqualTo(10);
   }
 
-  /**
-   * Verifies that the tallies in a rejoin response follow the display mode exactly as the live
-   * stream does during the countdown: LIVE shows the per-option counts, BLIND only how many have
-   * answered, and CODE_DISPLAY nothing at all.
-   */
   @Test
   void talliesFollowTheDisplayModeWhileTheTimerRuns() throws Exception {
     Auth organiser = organiser();
@@ -83,10 +70,6 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
     assertThat(codeStats.path("totalParticipants").asLong()).isEqualTo(2);
   }
 
-  /**
-   * Verifies that once a BLIND question is reviewed the rejoin response carries the full picture —
-   * the same distribution {@code ANSWER_REVEAL} broadcasts — along with the standings.
-   */
   @Test
   void aReviewedQuestionRevealsItsTalliesAndTheStandings() throws Exception {
     Auth organiser = organiser();
@@ -105,7 +88,6 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
   private record Live(
       long sessionId, long questionId, long correctOptionId, String adaToken, String graceToken) {}
 
-  /** A started session with its only question on screen and the timer not yet running. */
   private Live startSession(Auth organiser, String displayMode) throws Exception {
     long eventId = createEvent(organiser, displayMode + " Event");
     long quizId = createQuiz(organiser, eventId, displayMode + " Quiz");
@@ -145,7 +127,6 @@ class RejoinVisibilityIntegrationTest extends BaseIntegrationTest {
         graceToken);
   }
 
-  /** As {@link #startSession}, with the timer running and Grace's correct answer already in. */
   private Live startTimedSessionWithOneAnswer(Auth organiser, String displayMode) throws Exception {
     Live live = startSession(organiser, displayMode);
     postJson("/api/sessions/" + live.sessionId() + "/start-timer", organiser, Map.of(), 200);

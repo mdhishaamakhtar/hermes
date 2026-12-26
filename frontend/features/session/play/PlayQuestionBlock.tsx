@@ -17,7 +17,6 @@ function optionState(
   optionId: number,
 ): OptionState | undefined {
   const selected = question.selected.includes(optionId);
-  // A poll has no key to reveal: a vote stays a vote.
   if (question.stats.reviewed && question.poll) {
     return selected ? "selected" : undefined;
   }
@@ -123,9 +122,8 @@ const ARROW_STEP: Record<string, number> = {
 };
 
 /**
- * Arrow keys move focus round the answers, Home and End to the ends. Focus
- * only: every pick is sent to the server, so picking stays a deliberate
- * Space or Enter.
+ * Moves focus only: every pick is sent to the server, so picking stays a
+ * deliberate Space or Enter.
  */
 function moveBetweenAnswers(event: KeyboardEvent<HTMLDivElement>) {
   const answers = [
@@ -176,11 +174,6 @@ const VERDICT_STYLE: Record<
   none: { tone: "border-border-strong bg-surface", icon: null, iconClass: "" },
 };
 
-/**
- * The moment of truth after each question: the verdict lands with a small
- * spring, and the points the server graded count up. The words match the
- * results page exactly, so an answer is never called two things.
- */
 function ResultBanner({ question }: { question: PlayQuestion }) {
   const earned = question.earned ?? 0;
   const verdict = verdictOf({
@@ -192,8 +185,6 @@ function ResultBanner({ question }: { question: PlayQuestion }) {
   });
   const style = VERDICT_STYLE[verdict];
 
-  // The verdict lands in the hand on the same frame it lands on screen. A
-  // vote is neither won nor lost, so it stays quiet.
   useEffect(() => {
     if (verdict !== "none" && verdict !== "voted") haptics.result(earned > 0);
   }, [verdict, earned]);

@@ -3,10 +3,8 @@
 import { useEffect } from "react";
 
 /**
- * Keeps the display awake while a live screen is open. A projector laptop
- * that dims mid-question, or a host's phone that locks between questions,
- * costs the room its place. The browser drops the lock whenever the tab is
- * hidden, so it is taken again each time the tab comes back.
+ * The browser drops the lock whenever the tab is hidden, so it is taken again
+ * each time the tab comes back.
  */
 export function useWakeLock(active = true) {
   useEffect(() => {

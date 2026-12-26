@@ -23,11 +23,6 @@ import type {
 import { formatNumber } from "@/lib/format";
 import { stageCut } from "@/lib/motion";
 
-/*
- * Sample data, labelled as such on the page. The round is played by the
- * same components the live stage uses, so what a visitor watches here is
- * what their room will see.
- */
 const ROUNDS = [
   {
     text: "Which planet has the shortest day?",
@@ -76,7 +71,6 @@ const INITIAL: DemoState = {
   scores: [40, 30, 30, 20, 10, 0],
 };
 
-/** The frame a visitor sees with reduced motion: first question, revealed. */
 const STILL: DemoState = {
   ...INITIAL,
   lifecycle: "REVIEWING",
@@ -116,7 +110,6 @@ function reducer(state: DemoState, action: DemoAction): DemoState {
         round: (state.round + 1) % ROUNDS.length,
         lifecycle: "DISPLAYED",
         counts: [0, 0, 0, 0],
-        // Loop the standings back before they drift too far apart.
         scores:
           state.round === ROUNDS.length - 1 ? INITIAL.scores : state.scores,
       };
@@ -133,7 +126,6 @@ function weightedPick(weights: number[]) {
   return weights.length - 1;
 }
 
-/** Plays only while on screen and while the tab is visible. */
 function useInView<T extends Element>() {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
@@ -258,7 +250,6 @@ export function DemoRound() {
               total={ROUNDS.length}
               detail="One answer"
             />
-            {/* popLayout keeps the area's height settled under the slate. */}
             <AnimatePresence mode="popLayout" initial={false}>
               <motion.div key={state.round} {...stageCut}>
                 <p className="display text-[1.625rem] leading-[1.1] text-foreground sm:text-3xl">

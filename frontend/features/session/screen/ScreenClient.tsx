@@ -17,7 +17,6 @@ import { ScreenStage } from "./ScreenStage";
 import { ScreenEnded, ScreenStandings } from "./ScreenStandings";
 import { useStageSounds } from "./useStageSounds";
 
-/** The big screen: what the room watches. It shows no control to the room. */
 export function ScreenClient() {
   const { id } = useParams<{ id: string }>();
   const phone = useIsPhone();

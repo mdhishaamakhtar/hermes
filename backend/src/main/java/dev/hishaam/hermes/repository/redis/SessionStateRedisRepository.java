@@ -16,13 +16,6 @@ import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.data.redis.core.types.Expiration;
 import org.springframework.stereotype.Repository;
 
-/**
- * Live session state in Redis: status, current question/passage, question lifecycle state, the
- * participant count, the countdown timer and question sequence, the quiz snapshot JSON, and
- * join-code reservations. Everything here shares the session TTL and is cleaned up together via
- * {@link #cleanupSessionKeys}. The live answer tallies live in {@link
- * SessionScoringRedisRepository}.
- */
 @Repository
 public class SessionStateRedisRepository {
 
@@ -41,7 +34,6 @@ public class SessionStateRedisRepository {
     this.redis = redis;
   }
 
-  /** Volatile state needed to rebuild a client's live view after reconnect, host or player. */
   public record RejoinContext(
       QuestionLifecycleState questionLifecycle,
       Long currentQuestionId,
@@ -49,9 +41,6 @@ public class SessionStateRedisRepository {
       int participantCount,
       Integer timeLeftSeconds) {}
 
-  // ─── Session lifecycle ─────────────────────────────────────────────────────────
-
-  /** Pipeline-initialises all keys for a newly created session. */
   public void initSessionKeys(Long sessionId, String joinCode, String snapshotJson) {
     Expiration ttl = Expiration.from(SessionRedisKeys.SESSION_TTL);
     redis.executePipelined((RedisConnection conn) -> {
@@ -95,9 +84,6 @@ public class SessionStateRedisRepository {
     });
   }
 
-  /**
-   * Marks the session ACTIVE. No question is current yet — the first advance picks the opening one.
-   */
   public void activateSession(Long sessionId) {
     redis
         .opsForValue()
@@ -163,15 +149,12 @@ public class SessionStateRedisRepository {
     redis.delete(SessionRedisKeys.currentPassageKey(sessionId));
   }
 
-  // ─── Big-screen scene ──────────────────────────────────────────────────────────
-
   public void setScene(Long sessionId, StageScene scene) {
     redis
         .opsForValue()
         .set(SessionRedisKeys.sceneKey(sessionId), scene.name(), SessionRedisKeys.SESSION_TTL);
   }
 
-  /** QUESTION unless the host has cut to another scene since the question went up. */
   public StageScene getScene(Long sessionId) {
     StageScene scene =
         parse(redis.opsForValue().get(SessionRedisKeys.sceneKey(sessionId)), StageScene::valueOf);
@@ -182,11 +165,8 @@ public class SessionStateRedisRepository {
     redis.delete(SessionRedisKeys.sceneKey(sessionId));
   }
 
-  // ─── Join codes ────────────────────────────────────────────────────────────────
-
   /**
-   * Reserves {@code candidate} as a join code if not already taken (SET NX). Value is a placeholder
-   * until the session is created and {@link #initSessionKeys} overwrites it with the session id.
+   * The value is a placeholder until {@link #initSessionKeys} overwrites it with the session id.
    */
   public boolean tryReserveJoinCode(String candidate) {
     Boolean reserved =
@@ -200,8 +180,6 @@ public class SessionStateRedisRepository {
   public String getSessionIdForJoinCode(String joinCode) {
     return redis.opsForValue().get(SessionRedisKeys.joinCodeKey(joinCode));
   }
-
-  // ─── Participants ──────────────────────────────────────────────────────────────
 
   public long incrementParticipantCount(Long sessionId) {
     Long count = redis.opsForValue().increment(SessionRedisKeys.participantCountKey(sessionId));
@@ -218,8 +196,6 @@ public class SessionStateRedisRepository {
     return val != null ? Long.parseLong(val) : 0L;
   }
 
-  // ─── Snapshot JSON ─────────────────────────────────────────────────────────────
-
   public String getSnapshotJson(Long sessionId) {
     return redis.opsForValue().get(SessionRedisKeys.snapshotKey(sessionId));
   }
@@ -230,14 +206,7 @@ public class SessionStateRedisRepository {
         .set(SessionRedisKeys.snapshotKey(sessionId), json, SessionRedisKeys.SESSION_TTL);
   }
 
-  // ─── Timer & question sequence ─────────────────────────────────────────────────
-
-  /**
-   * Records the timer as a volatile key with its own TTL matching {@code timeLimitSeconds}. The key
-   * expiring naturally signals timer end; explicit deletion via {@link #clearTimer} cancels it
-   * early. The remaining TTL is used by {@link #readRejoinContext} to compute time-left for
-   * reconnecting clients.
-   */
+  /** The key's own TTL is the time left on the clock. */
   public void setTimer(Long sessionId, int timeLimitSeconds) {
     redis
         .opsForValue()
@@ -272,11 +241,8 @@ public class SessionStateRedisRepository {
     return raw != null ? Long.parseLong(raw) : 0L;
   }
 
-  // ─── Transition lock ───────────────────────────────────────────────────────────
-
   /**
-   * Takes the session's transition lock if it is free and returns the token that releases it, or
-   * null if another holder has it. The lock lapses after {@code ttl}, so a holder that dies cannot
+   * Null if another holder has it. The lock lapses after {@code ttl}, so a holder that dies cannot
    * wedge the session.
    */
   public String tryLockTransitions(Long sessionId, Duration ttl) {
@@ -290,12 +256,6 @@ public class SessionStateRedisRepository {
     redis.execute(RELEASE_LOCK, List.of(SessionRedisKeys.transitionLockKey(sessionId)), token);
   }
 
-  // ─── Rejoin context ────────────────────────────────────────────────────────────
-
-  /**
-   * Reads everything needed to rebuild a client's live view in two round trips: one MGET for the
-   * state keys, one TTL for the time left on the countdown.
-   */
   public RejoinContext readRejoinContext(Long sessionId) {
     List<String> values =
         redis
@@ -317,20 +277,11 @@ public class SessionStateRedisRepository {
         (ttl != null && ttl > 0) ? ttl.intValue() : null);
   }
 
-  /**
-   * Converts a raw Redis string into a typed value, treating both a missing key and the
-   * empty-string placeholder written by {@link #initSessionKeys} as absent.
-   */
+  /** A missing key and the empty-string placeholder both read as absent. */
   private static <T> T parse(String raw, Function<String, T> converter) {
     return (raw == null || raw.isEmpty()) ? null : converter.apply(raw);
   }
 
-  // ─── Cleanup ───────────────────────────────────────────────────────────────────
-
-  /**
-   * Deletes all state keys owned by this repository. Scoring keys are cleaned separately via {@link
-   * SessionScoringRedisRepository#cleanupScoringKeys}.
-   */
   public void cleanupSessionKeys(Long sessionId, String joinCode) {
     if (joinCode != null) {
       redis.delete(SessionRedisKeys.joinCodeKey(joinCode));

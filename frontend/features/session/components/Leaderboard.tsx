@@ -12,21 +12,17 @@ import type { LeaderboardEntry } from "../session-types";
 type Climbs = Record<number, number>;
 
 /*
- * A reshuffle is told in order, cause then effect, the way a broadcast
- * scoreboard does it: the points land first (scores roll in place), then
- * the order follows (rows travel to their new slots), then the climb marks
- * say who moved. Each beat starts as the last one is mostly done, so the
- * whole thing reads as one move, not three things at once.
+ * A reshuffle is told in order: scores roll in place, then rows travel to their
+ * new slots, then the climb marks appear.
  */
 const REORDER_DELAY = 0.35;
 const CLIMB_DELAY = 0.85;
 
-/** A row that climbed into view rises from below; one that fell out sinks. */
 const ROW_TRAVEL = 14;
 
 /**
- * Places each player gained in the latest reshuffle. Held until the order
- * next changes, so a repeated update with the same ranks keeps the marks.
+ * Held until the order next changes, so a repeated update with the same ranks
+ * keeps the marks.
  */
 function useClimbs(entries: LeaderboardEntry[]): Climbs {
   const [seen, setSeen] = useState({ entries, climbs: {} as Climbs });
@@ -47,12 +43,6 @@ function useClimbs(entries: LeaderboardEntry[]): Climbs {
   return seen.climbs;
 }
 
-/**
- * Standings as they move. Rows are keyed by player, so when a question is
- * graded and the order changes, each player slides to their new rank
- * instead of the list redrawing in place, scores roll to their new totals,
- * and anyone who climbed carries a mark saying how far.
- */
 export function Leaderboard({
   entries,
   meId,
@@ -61,14 +51,9 @@ export function Leaderboard({
   size = "page",
 }: {
   entries: LeaderboardEntry[];
-  /** The viewing player, highlighted wherever they sit. */
   meId?: number | null;
   limit?: number;
   emptyText?: string;
-  /**
-   * `screen` and `screen-lg` for the big screen's standings scene: the
-   * larger matches the finale's podium, for a board of five rows or fewer.
-   */
   size?: RowSize;
 }) {
   const climbs = useClimbs(entries);
@@ -78,7 +63,6 @@ export function Leaderboard({
     meId != null ? sorted.find((e) => e.participantId === meId) : undefined;
   const meHidden = me && !shown.includes(me);
 
-  // A board of zeros ranks nobody: everyone on it is level.
   if (sorted.every((entry) => entry.score === 0)) {
     return <p className={`text-subtle ${ROW_SIZE[size].empty}`}>{emptyText}</p>;
   }
@@ -133,10 +117,6 @@ export function Leaderboard({
 
 type RowSize = "page" | "screen" | "screen-lg";
 
-/*
- * One grid for every row (rank, name, climb, score) with a fixed rank
- * column, so names and scores stay straight columns while rows travel.
- */
 const ROW_SIZE = {
   page: {
     list: "gap-1.5 [--rank:1.75rem]",
@@ -154,8 +134,6 @@ const ROW_SIZE = {
     climb: "text-[0.6em]",
     icon: 24,
   },
-  // The finale's podium row (PODIUM_SIZE.screen), so the standings between
-  // questions and the final standings read as one scoreboard.
   "screen-lg": {
     list: "gap-[1.5vh] [--rank:clamp(4rem,9vh,6.5rem)]",
     row: "gap-x-[1.5vw] px-[2vw] py-[2.4vh] text-[clamp(1.75rem,5vh,3.75rem)]",
@@ -174,7 +152,6 @@ function Row({
 }: {
   entry: LeaderboardEntry;
   me: boolean;
-  /** Places gained in the latest reshuffle. */
   climb?: number;
   size?: RowSize;
 }) {
@@ -202,7 +179,6 @@ function Row({
           </span>
         )}
       </span>
-      {/* Lands once the row has arrived, rising the way the row moved. */}
       <span
         className={`font-mono font-semibold text-success tabular-nums ${look.climb}`}
       >
@@ -235,21 +211,12 @@ function Row({
   );
 }
 
-/**
- * When each podium place lands, winner first in the array: third, then
- * second, then the winner. The big screen takes its time; a page does not.
- */
+/** Seconds until each podium place lands, winner first in the array. */
 export const PODIUM_DELAY = {
   quick: [0.9, 0.5, 0.15],
   show: [4.2, 2.6, 1.0],
 } as const;
 
-/*
- * Every podium row is the same row: one grid (a fixed rank column, the name,
- * the score), one type size, one padding. The winner is told by the lit
- * rank and the key-light tint, and by landing last, never by being bigger,
- * so the names read as one column and the scores as another.
- */
 const PODIUM_SIZE = {
   page: {
     list: "gap-2 [--rank:3rem]",
@@ -263,11 +230,6 @@ const PODIUM_SIZE = {
   },
 } as const;
 
-/**
- * The final standings, told as a reveal: third place lands, then second,
- * then the winner, lit. Everyone else follows in the same columns; on the
- * big screen only the podium shows.
- */
 export function FinalStandings({
   entries,
   meId,
@@ -277,7 +239,6 @@ export function FinalStandings({
   entries: LeaderboardEntry[];
   meId?: number | null;
   size?: keyof typeof PODIUM_SIZE;
-  /** `show` for the big screen's finale, one place at a time. */
   pace?: keyof typeof PODIUM_DELAY;
 }) {
   const sorted = entries.toSorted((a, b) => a.rank - b.rank);
@@ -334,8 +295,6 @@ export function FinalStandings({
         );
       })}
       {size === "page" && rest.length > 0 && (
-        // The rest keep the podium's columns, so every name in the
-        // standings starts on one edge.
         <ol className="mt-2 flex flex-col gap-1.5">
           {rest.map((entry, index) => {
             const me = entry.participantId === meId;

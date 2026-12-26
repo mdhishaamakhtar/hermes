@@ -5,7 +5,6 @@ import { motion } from "motion/react";
 
 export const CODE_LENGTH = 6;
 
-/** Join codes are six characters of A–Z and 0–9; anything else is dropped. */
 export function normalizeCode(raw: string): string {
   return raw
     .toUpperCase()
@@ -19,10 +18,9 @@ const SIZES = {
 } as const;
 
 /**
- * Six cells, one real input. The input is invisible and stretched across
- * the cells, so typing, pasting, autofill, and the mobile keyboard all work
- * natively; the cells only draw what it holds. Each character settles into
- * its cell as it lands.
+ * The input is invisible and stretched across the cells, so typing, pasting,
+ * autofill and the mobile keyboard all work natively; the cells only draw what
+ * it holds.
  */
 export function CodeInput({
   value,
@@ -51,7 +49,7 @@ export function CodeInput({
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         // No maxLength: it would cut a pasted "8NQ-BDZ" to "8NQ-BD" before
-        // normalizeCode drops the dash. normalizeCode caps the length itself.
+        // normalizeCode drops the dash.
         autoCapitalize="characters"
         autoComplete="off"
         autoCorrect="off"

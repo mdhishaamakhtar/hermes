@@ -6,12 +6,7 @@ import { encode } from "uqr";
 /** Modules of quiet zone around the code, which scanners need to find it. */
 const QUIET = 3;
 
-/**
- * The join link as a QR code, drawn on the same square grid as the logo:
- * video-black modules on legal white, no rounding. Dark on light because
- * that is what every phone camera reads first time; the light square is the
- * one bright thing in the lobby, and it should be.
- */
+/** Dark on light, because that is what every phone camera reads first time. */
 export function JoinQr({
   url,
   className = "",

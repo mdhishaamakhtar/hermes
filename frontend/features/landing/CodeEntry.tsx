@@ -5,10 +5,6 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
 import { CODE_LENGTH, CodeInput } from "@/features/join/CodeInput";
 
-/**
- * The player's front door: type the code straight in, then add a name on
- * the join page, which opens with the code already filled.
- */
 export function CodeEntry() {
   const router = useRouter();
   const id = useId();

@@ -8,19 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for scoring correction and leaderboard ordering.
- *
- * <p>This suite exercises the API path that allows hosts to revise scoring after answers have
- * already been persisted, and verifies that score ties are resolved by cumulative answer time —
- * identically during play and in the final results.
- */
 class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that scoring correction is rejected before the session reaches a reviewable state and
-   * that missing questions return a not-found response.
-   */
   @Test
   void scoringCorrectionIsRejectedOutsideReviewAndEndedStates() throws Exception {
     Auth organiser = organiser();
@@ -62,10 +51,6 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Question not found in session snapshot");
   }
 
-  /**
-   * Verifies that correcting scoring after the session ends regrades stored answers and updates
-   * both the session results and per-participant results endpoints.
-   */
   @Test
   void scoringCorrectionAfterSessionEndRegradesPersistedResults() throws Exception {
     Auth organiser = organiser();
@@ -113,7 +98,6 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
         getJson("/api/sessions/" + sessionId + "/results", organiser, 200).path("data");
     assertThat(beforeCorrection.path("leaderboard").get(0).path("score").asLong()).isZero();
 
-    // Host realises the answer key was wrong after the session already ended
     patchJson(
         "/api/sessions/" + sessionId + "/questions/" + questionId + "/scoring",
         organiser,
@@ -142,12 +126,6 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
     assertThat(myResults.path("questions").get(0).path("pointsEarned").asInt()).isEqualTo(10);
   }
 
-  /**
-   * Verifies that a correction which accepts a second answer on a single-select question leaves
-   * both answers marked correct. A player can only ever pick one option there, so everyone who
-   * chose either scoring option got it right — nobody should see "incorrect" beside points they
-   * were just awarded.
-   */
   @Test
   void acceptingASecondAnswerOnASingleSelectQuestionMarksBothAnswersCorrect() throws Exception {
     Auth organiser = organiser();
@@ -171,7 +149,6 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
     answer(sessionId, graceToken, questionId, otherOptionId);
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
 
-    // The host decides the other option was a fair answer too
     patchJson(
         "/api/sessions/" + sessionId + "/questions/" + questionId + "/scoring",
         organiser,
@@ -193,10 +170,8 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
   }
 
   /**
-   * Verifies that two participants level on score are separated by who answered faster, and that
-   * every screen agrees on it: the live leaderboard, the organiser's results page once the session
-   * has ended, and each player's own results. Grace joins first so that join order alone would put
-   * her on top — only the answer time can rank Ada above her.
+   * Grace joins first, so join order alone would put her on top: only answer time can rank Ada
+   * above her.
    */
   @Test
   void scoreTiesAreBrokenByAnswerTimeOnTheLiveBoardAndInTheFinalResults() throws Exception {
@@ -218,7 +193,6 @@ class ScoringAndLeaderboardIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
 
     answer(sessionId, adaToken, questionId, correctOptionId);
-    // Grace gives the same correct answer measurably later than Ada
     Thread.sleep(500);
     answer(sessionId, graceToken, questionId, correctOptionId);
 

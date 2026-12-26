@@ -9,17 +9,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for what a finished session leaves the organiser: every player's answers in the
- * session results, and standings added up across an event's rounds.
- */
 class ResultsAcrossRoundsIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that the results list each player with their rank, score, right answers and picks, and
-   * that event standings add each round's latest real session per player, matching a player across
-   * rounds by name whatever its case or spacing, and leaving out a run the host discarded.
-   */
   @Test
   void resultsCarryEachPlayerAndTheEventAddsUpItsRounds() throws Exception {
     Auth organiser = organiser();
@@ -32,7 +23,6 @@ class ResultsAcrossRoundsIntegrationTest extends BaseIntegrationTest {
     long sessionOne =
         play(organiser, roundOne, first, Map.of("Ada", 0, "Ben", 1)).path("id").asLong();
     play(organiser, roundTwo, second, Map.of(" ada ", 0, "Cy", 0));
-    // A later run of round two, discarded, must not replace the real one.
     long practice = play(organiser, roundTwo, second, Map.of("Ben", 0)).path("id").asLong();
     deleteJson("/api/sessions/" + practice, organiser, 200);
 
@@ -60,7 +50,6 @@ class ResultsAcrossRoundsIntegrationTest extends BaseIntegrationTest {
     assertThat(ben.path("roundScores").get(1).isNull()).isTrue();
   }
 
-  /** Runs one question to the end with the given players and their picks (option positions). */
   private JsonNode play(Auth organiser, long quizId, JsonNode question, Map<String, Integer> picks)
       throws Exception {
     JsonNode session =

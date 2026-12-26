@@ -13,11 +13,6 @@ import type { HostSession } from "../host/useHostSession";
 import { FitFrame } from "./FitFrame";
 import { ScreenShell } from "./ScreenShell";
 
-/**
- * The question's size: a lone question takes the stage; one that shares it
- * with a passage or another question steps down, and a long one steps down
- * again, so the frame is filled rather than overrun.
- */
 function questionSize(text: string, tight: boolean) {
   if (tight)
     return text.length > 120
@@ -28,7 +23,6 @@ function questionSize(text: string, tight: boolean) {
   return "text-[clamp(2.25rem,min(4.6vw,8.5vh),6rem)] leading-[1.03] tracking-[-0.022em]";
 }
 
-/** Short answers sit two by two; long ones get a full line each. */
 const LONG_OPTION = 34;
 
 export function ScreenStage({ session }: { session: HostSession }) {
@@ -50,8 +44,8 @@ export function ScreenStage({ session }: { session: HostSession }) {
     0,
   );
   const expected = participantCount * Math.max(1, questions.length);
-  // How many have answered says nothing about which way they went, so it
-  // shows in every display mode once answers open.
+  // How many have answered gives nothing away, so it shows in every display
+  // mode.
   const showProgress = lifecycle !== "DISPLAYED";
   const key = questions.map((q) => q.id).join("-");
 
@@ -150,8 +144,8 @@ export function ScreenStage({ session }: { session: HostSession }) {
         </div>
       </div>
 
-      {/* Always laid out, only faded in: if the row arrived with the timer,
-          the stage above would shrink and reflow mid-question. */}
+      {/* Always laid out, only faded in: arriving with the timer, it would
+          reflow the stage mid-question. */}
       <motion.div
         aria-hidden={!showProgress}
         className="mt-[3vh]"
@@ -190,9 +184,7 @@ function ScreenQuestion({
 }: {
   question: StageQuestion;
   stats: QuestionStats;
-  /** Shares the frame with a passage or another question. */
   tight: boolean;
-  /** Several questions are up at once, so each says which it is. */
   numbered: boolean;
   countsVisible: boolean;
 }) {

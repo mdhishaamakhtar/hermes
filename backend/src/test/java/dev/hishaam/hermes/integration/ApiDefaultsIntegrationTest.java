@@ -9,19 +9,10 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Integration tests for the optional half of the write API.
- *
- * <p>Most request fields are optional and are filled in server-side — order indexes, question type,
- * display mode, passage timer mode, per-option ordering. Every other suite sends fully-populated
- * payloads, so those defaults are part of the public contract that nothing exercises. These tests
- * send the minimum the validator accepts and assert what comes back.
+ * Every other suite sends fully populated payloads; these send the minimum the validator accepts.
  */
 class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that a quiz created with only a title lands on orderIndex 0 and BLIND display mode,
-   * and that an update omitting the same fields resets rather than preserves them.
-   */
   @Test
   void quizOmittingOrderIndexAndDisplayModeFallsBackToZeroAndBlind() throws Exception {
     Auth owner = organiser();
@@ -40,10 +31,6 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
     assertThat(reset.path("displayMode").asString()).isEqualTo("BLIND");
   }
 
-  /**
-   * Verifies that a question created without an order index, question type, or per-option ordering
-   * defaults to order 0, SINGLE_SELECT, and positional option indexes.
-   */
   @Test
   void questionOmittingOrderIndexTypeAndOptionOrderingUsesPositionalDefaults() throws Exception {
     Auth owner = organiser();
@@ -69,7 +56,6 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
     assertThat(created.path("options").get(0).path("orderIndex").asInt()).isZero();
     assertThat(created.path("options").get(1).path("orderIndex").asInt()).isEqualTo(1);
 
-    // Updating with the same bare payload must merge onto the positional indexes, not duplicate.
     long questionId = created.path("id").asLong();
     JsonNode updated =
         putJson(
@@ -90,10 +76,6 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
     assertThat(updated.path("options").get(0).path("text").asString()).isEqualTo("Still right");
   }
 
-  /**
-   * Verifies that a passage without an explicit timer mode defaults to PER_SUB_QUESTION and carries
-   * no passage-level time limit, and that its sub-questions must then each define their own.
-   */
   @Test
   void passageOmittingTimerModeDefaultsToPerSubQuestionAndRequiresSubQuestionTimers()
       throws Exception {
@@ -120,7 +102,6 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
         .isTrue();
     assertThat(created.path("subQuestions").get(0).path("timeLimitSeconds").asInt()).isEqualTo(15);
 
-    // The same passage shape without a sub-question timer is refused.
     JsonNode missingTimer =
         postJson(
             "/api/quizzes/" + quizId + "/passages",
@@ -137,17 +118,12 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("PER_SUB_QUESTION passage sub-questions must define timeLimitSeconds");
   }
 
-  /**
-   * Verifies that updating a passage without a timer mode drops it back to PER_SUB_QUESTION and
-   * clears the passage-level time limit that ENTIRE_PASSAGE had set.
-   */
   @Test
   void passageUpdateOmittingTimerModeClearsTheEntirePassageTimer() throws Exception {
     Auth owner = organiser();
     long eventId = createEvent(owner, "Passage Update Event");
     long quizId = createQuiz(owner, eventId, "Passage Update Quiz");
 
-    // An ENTIRE_PASSAGE sub-question may carry its own explicit timer, which is kept as given.
     long passageId =
         postJson(
                 "/api/quizzes/" + quizId + "/passages",
@@ -176,10 +152,6 @@ class ApiDefaultsIntegrationTest extends BaseIntegrationTest {
     assertThat(relaxed.path("timeLimitSeconds").isNull()).isTrue();
   }
 
-  /**
-   * Verifies the two question rules that sit either side of the optional fields: a standalone
-   * question must state its own time limit, and no question may be edited once a session exists.
-   */
   @Test
   void standaloneQuestionsRequireATimerAndAreFrozenOnceASessionExists() throws Exception {
     Auth owner = organiser();

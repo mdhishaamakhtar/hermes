@@ -17,13 +17,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
-/**
- * Translates exceptions into uniform {@link dev.hishaam.hermes.dto.ApiResponse} error responses.
- * Handles {@link AppException} (domain errors with explicit HTTP status), bean-validation failures,
- * the requests Spring MVC itself refuses — a malformed body, a missing header, an id that is not a
- * number, the wrong HTTP method — which keep the 4xx status the base class assigns them, and all
- * other unhandled exceptions (500 with a generic message to avoid leaking internals).
- */
 @RestControllerAdvice
 public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
@@ -36,8 +29,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
   }
 
   /**
-   * A write lost a race for a unique key — in practice two copies of the same first answer arriving
-   * together. The caller sent nothing wrong, so this is a conflict rather than a server fault.
+   * A write lost a race for a unique key, in practice two copies of one first answer. The caller
+   * sent nothing wrong, so this is a conflict rather than a server fault.
    */
   @ExceptionHandler(DataIntegrityViolationException.class)
   public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
@@ -66,7 +59,6 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     return ResponseEntity.badRequest().body(ApiResponse.error("VALIDATION_ERROR", message));
   }
 
-  /** Every request Spring MVC refuses on its own ends up here; wrap it in the API's envelope. */
   @Override
   protected ResponseEntity<Object> handleExceptionInternal(
       Exception ex,

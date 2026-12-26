@@ -1,13 +1,8 @@
 /**
- * What this device remembers about sessions, in localStorage:
- *   hermes_session_{id}  the join code of a session this organiser launched
- *   hermes_rejoin_{id}   a player's rejoin token, their identity in a session
- *   hermes_name_{id}     the name that player joined under
- *   hermes_code_{id}     the code they joined with, to know them by it again
- *
- * Every access is guarded: storage can be disabled or full (some embedded
- * browsers, strict privacy modes), and that must degrade to "remembers
- * nothing", never to a crash on the join screen.
+ * Keys in localStorage: hermes_session_{id} (a host's join code), and
+ * hermes_rejoin_{id}, hermes_name_{id} and hermes_code_{id} (a player's token,
+ * name and the code they used). Every access is guarded: storage can be
+ * disabled or full.
  */
 
 const JOIN_CODE = "hermes_session_";
@@ -37,7 +32,7 @@ function remove(key: string) {
   try {
     localStorage.removeItem(key);
   } catch {
-    // As above.
+    // Nothing to do either.
   }
 }
 

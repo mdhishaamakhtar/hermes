@@ -16,11 +16,8 @@ public interface ParticipantRepository extends JpaRepository<Participant, Long> 
   Optional<Participant> findByRejoinToken(String rejoinToken);
 
   /**
-   * Bulk delete rather than a derived one, so it executes immediately instead of being queued until
-   * flush. Callers delete answers, then participants, then the sessions themselves — and {@code
-   * EventService} removes sessions with an immediate batch delete, which would hit the participant
-   * foreign key if these removals were still pending. Mirrors {@code
-   * ParticipantAnswerRepository#deleteBySessionIdIn}.
+   * Bulk, so it runs now instead of at flush: {@code EventService} then deletes sessions
+   * immediately, which would hit the participant foreign key.
    */
   @Modifying
   @Query("DELETE FROM Participant p WHERE p.session.id IN :sessionIds")

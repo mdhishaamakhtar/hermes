@@ -2,15 +2,11 @@
 
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-/** The smallest a block may shrink to fit; past it, it clips. */
 const FIT_FLOOR = 0.62;
 
 /**
- * Keeps a block inside the frame it sits in. A projector can't scroll, so
- * when a long question, passage or set of answers would run past the edge,
- * its type steps down (by CSS zoom, which reflows the text rather than
- * shrinking a picture of it) until the whole block shows. Content that
- * already fits is left at full size.
+ * A projector can't scroll, so content that would overrun steps down by CSS
+ * zoom, which reflows the text rather than shrinking a picture of it.
  */
 export function FitFrame({
   children,
@@ -19,7 +15,6 @@ export function FitFrame({
 }: {
   children: ReactNode;
   className?: string;
-  /** Where the block sits when it is shorter than the frame. */
   align?: "center" | "start";
 }) {
   const frame = useRef<HTMLDivElement>(null);

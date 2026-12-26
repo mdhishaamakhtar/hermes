@@ -1,10 +1,5 @@
 import { TopBar } from "@/components/TopBar";
 
-/**
- * Shown while a live screen connects. A session could be in its lobby, mid
- * question, or over, so rather than guess at a layout this says what is
- * actually happening.
- */
 export function SessionLoading({
   message = "Tuning in to the session…",
 }: {

@@ -1,17 +1,11 @@
 import type { ScoringRules as Rules } from "../session-types";
 
-/**
- * The rules of the game, said before it starts, so nobody learns them from
- * a deduction or a tie they lost. Only rules this session actually uses
- * appear.
- */
 export function ScoringRules({
   rules,
   audience,
   className = "",
 }: {
   rules: Rules;
-  /** Players read "you"; the host reads what players will be told. */
   audience: "player" | "host";
   className?: string;
 }) {

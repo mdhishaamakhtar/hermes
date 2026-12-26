@@ -1,9 +1,5 @@
 import type { ReactNode } from "react";
 
-/**
- * An empty list teaches the next step: what belongs here, and the one action
- * that puts it there. The dashed frame reads as a slot waiting to be filled.
- */
 export function EmptyState({
   title,
   description,

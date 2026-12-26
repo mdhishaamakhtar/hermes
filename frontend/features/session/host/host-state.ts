@@ -1,8 +1,3 @@
-/**
- * The organiser's view of a live session, as a reducer. Every REST snapshot
- * and STOMP message the host receives becomes an action here; the hook owns
- * the wiring, this file owns what the host is looking at.
- */
 import type { DisplayMode, QuestionType, SessionStatus } from "@/lib/types";
 import { byOrderIndex } from "@/lib/options";
 import {
@@ -35,14 +30,12 @@ import type {
   StageScene,
 } from "../session-types";
 
-/** A question on stage, numbered by its position in the quiz. */
 export interface StageQuestion {
   id: number;
   number: number;
   text: string;
   questionType: QuestionType;
   options: OptionInfo[];
-  /** No right answer: the reveal shows the split, not a key. */
   poll: boolean;
 }
 
@@ -63,7 +56,6 @@ export interface HostState {
   leaderboard: LeaderboardEntry[];
   results: SessionResults | null;
   scoring: ScoringRules;
-  /** Everyone in the room, in the order they arrived. */
   players: PlayerInfo[];
   scene: StageScene;
 }
@@ -126,7 +118,7 @@ function toStage(question: HostSyncQuestion): StageQuestion {
   };
 }
 
-/** Whether these are the questions already on stage, so not news. */
+/** A repeat of the question already up is a replay, not news. */
 function onStage(state: HostState, questionIds: number[]) {
   return (
     state.questions.length === questionIds.length &&

@@ -7,11 +7,6 @@ import { QuestionBreakdown, ResultGroups } from "./Breakdown";
 import { FinalStandings } from "./Leaderboard";
 import { ScoringDrawer, type ScoringTarget } from "./ScoringDrawer";
 
-/**
- * A finished session, for its organiser: the final standings beside every
- * question's answer spread. A question graded wrongly can be re-scored here,
- * and the standings recalculate.
- */
 export function WrapUp({
   results,
   leaderboard,

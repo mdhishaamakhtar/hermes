@@ -10,18 +10,12 @@ const TALLY_LABEL: Record<TallyState, string> = {
   "off-air": "Off air",
 };
 
-/**
- * The lamp over the camera, and the state of the whole session in one
- * word: standby while the lobby fills, on air while questions run, off air
- * once it is over. Lit only on air.
- */
 export function Tally({
   state,
   size = "page",
   className = "",
 }: {
   state: TallyState;
-  /** `screen` for the big screen, sized by the projector. */
   size?: "page" | "screen";
   className?: string;
 }) {
@@ -37,8 +31,8 @@ export function Tally({
 }
 
 function subscribeSeconds(listener: () => void) {
-  // Land each tick just after the second turns, so the clock never lags
-  // the wall by most of a second.
+  // Just after the second turns, so the clock never lags the wall by most of a
+  // second.
   let timer = window.setTimeout(
     function tick() {
       listener();
@@ -56,14 +50,9 @@ const timeFormat = new Intl.DateTimeFormat(undefined, {
   hour12: false,
 });
 
-/**
- * The station clock every gallery runs: local time to the second. Rendered
- * only in the browser; the server sends a placeholder of the same width.
- */
 export function StationClock({
   className = "text-sm",
 }: {
-  /** Sizing and visibility; the clock inherits size when none is given. */
   className?: string;
 }) {
   const now = useSyncExternalStore(

@@ -8,16 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for authentication and CRUD endpoints.
- *
- * <p>This suite exercises the API boundary end to end: registration and login, plus event, quiz,
- * question, and passage lifecycle operations with ownership and validation rules enforced by the
- * HTTP layer.
- */
 class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
 
-  /** Verifies registration, login, and the current-user endpoint for an organiser account. */
   @Test
   void authEndpointsRegisterLoginAndReturnCurrentUser() throws Exception {
     Auth auth = organiser();
@@ -43,10 +35,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     assertThat(badLogin.path("error").path("message").asString()).isEqualTo("Invalid credentials");
   }
 
-  /**
-   * Verifies that a quiz owner can create, update, fetch, and delete events, quizzes, questions,
-   * and passages through the public REST API, while a different organiser is blocked from access.
-   */
   @Test
   void organiserOwnsEventsQuizzesQuestionsAndPassagesThroughCrudLifecycle() throws Exception {
     Auth owner = organiser();
@@ -184,10 +172,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     assertThat(getJson("/api/events", owner, 200).path("data")).isEmpty();
   }
 
-  /**
-   * Verifies that the API enforces quiz editing rules, question order uniqueness, single-select
-   * correctness constraints, and passage timer validation at the boundary.
-   */
   @Test
   void validatesQuestionAndPassageBusinessRulesAtApiBoundary() throws Exception {
     Auth owner = organiser();
@@ -261,10 +245,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("ENTIRE_PASSAGE passages must define a positive timeLimitSeconds");
   }
 
-  /**
-   * Verifies quiz-session listing works for the owner and that ending an in-progress session
-   * releases the quiz for editing again.
-   */
   @Test
   void quizSessionListingAndAbandonCleanupUnlocksQuizEditing() throws Exception {
     Auth owner = organiser();
@@ -313,11 +293,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     assertThat(updatedQuiz.path("displayMode").asString()).isEqualTo("LIVE");
   }
 
-  /**
-   * Verifies passage editing rules that the question-level tests do not reach: sub-question order
-   * uniqueness inside a passage, passage order indexes competing with both standalone questions and
-   * sibling passages, and the update/delete paths staying open until a session locks the quiz.
-   */
   @Test
   void passageEditingEnforcesSubQuestionAndQuizLevelOrderUniqueness() throws Exception {
     Auth owner = organiser();
@@ -334,7 +309,7 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     assertThat(duplicateSubOrder.path("error").path("message").asString())
         .isEqualTo("Sub-question orderIndex values must be unique within the passage");
 
-    // orderIndex 1 is already taken by a standalone question — passages share that number space.
+    // Passages and standalone questions share one orderIndex space.
     JsonNode clashesWithQuestion =
         postJson(
             "/api/quizzes/" + quizId + "/passages",
@@ -363,7 +338,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
     assertThat(clashesWithPassage.path("error").path("message").asString())
         .isEqualTo("orderIndex must be unique within the quiz");
 
-    // Updating a passage in place must not treat the passage's own index as a clash.
     JsonNode updated =
         putJson(
                 "/api/passages/" + passageId,
@@ -400,10 +374,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("orderIndex must be unique within the quiz");
   }
 
-  /**
-   * Verifies that an open session freezes passage structure: once a session exists for the quiz,
-   * creating, updating, and deleting passages are all refused until it is cleared.
-   */
   @Test
   void passageCreateUpdateAndDeleteAreBlockedWhileTheQuizHasAnOpenSession() throws Exception {
     Auth owner = organiser();
@@ -462,17 +432,12 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 .asString())
         .isEqualTo(locked);
 
-    // Abandoning the session releases the quiz, and the delete then succeeds.
     deleteJson("/api/sessions/" + sessionId, owner, 200);
     deleteJson("/api/passages/" + passageId, owner, 200);
     assertThat(getJson("/api/quizzes/" + quizId, owner, 200).path("data").path("passages"))
         .isEmpty();
   }
 
-  /**
-   * Verifies that ownership is enforced one level down from events too: a second organiser who
-   * knows the id of someone else's quiz, question, or passage is refused on both read and write.
-   */
   @Test
   void quizzesQuestionsAndPassagesAreInvisibleToOtherOrganisers() throws Exception {
     Auth owner = organiser();
@@ -520,27 +485,20 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
         403);
     deleteJson("/api/passages/" + passageId, intruder, 403);
 
-    // Nothing the intruder attempted changed anything.
     JsonNode quiz = getJson("/api/quizzes/" + quizId, owner, 200).path("data");
     assertThat(quiz.path("questions")).hasSize(1);
     assertThat(quiz.path("passages")).hasSize(1);
     assertThat(quiz.path("questions").get(0).path("text").asString()).isEqualTo("Private question");
   }
 
-  /**
-   * Verifies the JWT filter's two rejection paths: a request with no Authorization header at all,
-   * and one carrying a Bearer token that does not verify.
-   */
   @Test
   void protectedEndpointsRejectMissingAndUnverifiableTokens() throws Exception {
     Auth owner = organiser();
     long eventId = createEvent(owner, "Guarded Event");
 
-    // No Authorization header — `perform` omits it entirely when auth is null.
     getJson("/api/events/" + eventId, null, 401);
     getJson("/api/auth/me", null, 401);
 
-    // A Bearer token that is not a verifiable JWT is treated as no credential at all.
     assertThat(
             mockMvc
                 .perform(
@@ -550,7 +508,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 .getStatus())
         .isEqualTo(401);
 
-    // A token in a scheme the filter does not handle is ignored rather than misread.
     assertThat(
             mockMvc
                 .perform(get("/api/events/" + eventId).header("Authorization", "Basic abc123"))
@@ -559,7 +516,6 @@ class AuthAndCrudIntegrationTest extends BaseIntegrationTest {
                 .getStatus())
         .isEqualTo(401);
 
-    // The owner's real token still works, so the endpoint itself is fine.
     assertThat(getJson("/api/events/" + eventId, owner, 200).path("data").path("title").asString())
         .isEqualTo("Guarded Event");
   }

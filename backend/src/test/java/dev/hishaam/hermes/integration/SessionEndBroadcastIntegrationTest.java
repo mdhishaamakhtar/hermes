@@ -26,13 +26,8 @@ import org.springframework.messaging.simp.stomp.StompSession;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Integration tests for when SESSION_END reaches clients relative to the end-of-session commit.
- *
- * <p>Clients fetch results the moment SESSION_END arrives, and results are refused until the ENDED
- * status is committed. Left alone, the gap between the two lasts a few milliseconds — too short to
- * observe reliably — so this suite widens it: a second connection holds a row lock on the session,
- * which parks the end-of-session transaction at its commit, after Redis has been cleared and after
- * every point where SESSION_END could have gone out early.
+ * The gap between SESSION_END and the commit lasts milliseconds, so this widens it: a second
+ * connection holds a row lock on the session, parking the transaction at its commit.
  */
 class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
 
@@ -42,11 +37,6 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
 
   @Autowired private StringRedisTemplate redisTemplate;
 
-  /**
-   * Verifies that SESSION_END is withheld until the ENDED status commits, so the results reads the
-   * host and players make on receipt succeed first time, and that the final standings it carries
-   * are the ones Redis held before the cleanup that precedes the commit.
-   */
   @Test
   void sessionEndIsDeliveredOnlyOnceResultsCanBeRead() throws Exception {
     Auth organiser = organiser();
@@ -98,7 +88,6 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
                 () -> postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200));
         awaitBlockedBy(sessionRowLock);
 
-        // Parked at commit: Redis has already been cleared, and results are still refused.
         assertThat(redisTemplate.hasKey(SessionRedisKeys.statusKey(sessionId))).isFalse();
         getJson("/api/sessions/" + sessionId + "/results", organiser, 409);
 
@@ -113,7 +102,6 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
         sessionRowLock.rollback();
       }
 
-      // Read results the instant SESSION_END lands, as the host and players do.
       JsonNode hostEnd = waitForEvent(analyticsEvents, "SESSION_END");
       getJson("/api/sessions/" + sessionId + "/results", organiser, 200);
       waitForEvent(questionEvents, "SESSION_END");
@@ -136,9 +124,8 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
   }
 
   /**
-   * Locks the session row from a connection outside the application's transactions. Ending a
-   * session writes that row only when it flushes at commit, so the end-of-session transaction runs
-   * its whole body and then waits here until this connection lets go.
+   * Ending a session writes this row only at commit, so the whole transaction runs and then waits
+   * here.
    */
   private Connection lockSessionRow(long sessionId) throws SQLException {
     Connection connection = dataSource.getConnection();
@@ -151,7 +138,6 @@ class SessionEndBroadcastIntegrationTest extends BaseIntegrationTest {
     return connection;
   }
 
-  /** Waits until some other transaction is queued behind a lock that {@code holder} owns. */
   private void awaitBlockedBy(Connection holder) throws Exception {
     int holderPid;
     try (PreparedStatement pid = holder.prepareStatement("SELECT pg_backend_pid()");

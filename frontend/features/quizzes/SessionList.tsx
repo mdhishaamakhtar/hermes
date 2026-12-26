@@ -13,7 +13,6 @@ const STATUS: Record<
   ENDED: { label: "Ended", tone: "neutral" },
 };
 
-/** Every run of this quiz, newest first. */
 export function SessionList({
   sessions,
   onDiscard,
@@ -42,8 +41,6 @@ export function SessionList({
                 key={session.id}
                 className="flex items-center gap-4 border border-border bg-surface px-4 py-3 sm:px-5"
               >
-                {/* Stacked on a phone, so the actions keep their place on
-                    the right instead of wrapping onto a line of their own. */}
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-4">
                   <Badge tone={status.tone} dot={running}>
                     {status.label}
@@ -52,8 +49,6 @@ export function SessionList({
                     <span>
                       {formatDateTime(session.startedAt) ?? "Not started yet"}
                     </span>
-                    {/* On a phone the count is a figure by a person, as in
-                        the session header; the noun stays for screen readers. */}
                     <span className="flex items-center gap-1.5 text-subtle">
                       <Icon name="user" size={13} className="sm:hidden" />
                       <span>

@@ -27,18 +27,14 @@ type DeleteTarget =
 const editorHref = (quiz: { id: number; eventId: number }) =>
   `/events/${quiz.eventId}/quizzes/${quiz.id}`;
 
-/**
- * The organiser's home: their quizzes first, since a quiz is what they run.
- * Events are optional, a way to group quizzes run together, and sit below.
- */
 export function DashboardClient() {
   const router = useRouter();
   const quizzesQuery = useSWR<QuizListItem[]>("/api/quizzes");
   const eventsQuery = useSWR<EventSummary[]>("/api/events");
   const [composing, setComposing] = useState<"quiz" | "event" | null>(null);
   const [sampling, setSampling] = useState(false);
-  // Kept apart from `confirmOpen` so the dialog's title does not blank out
-  // while it animates closed.
+  // Kept apart from `confirmOpen` so the title does not blank out while the
+  // dialog animates closed.
   const [target, setTarget] = useState<DeleteTarget | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);
 

@@ -33,7 +33,6 @@ async function call<T>(
   return (body ? JSON.parse(body).data : undefined) as T;
 }
 
-/** Signs this browser in without going through the form. */
 export async function signIn(page: Page, organiser: Organiser) {
   await page.context().addCookies([
     {
@@ -75,7 +74,6 @@ export async function createQuiz(organiser: Organiser, title: string) {
   return quiz;
 }
 
-/** A player on their own phone. */
 export async function newPhone(browser: Browser) {
   const context = await browser.newContext(devices["Pixel 7"]);
   return context.newPage();

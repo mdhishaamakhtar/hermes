@@ -8,17 +8,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for the host's control of the room: the lobby roster, removing a player, and
- * cutting the big screen to the standings between questions.
- */
 class StagingIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that the lobby lists players in the order they arrived, and that removing one during a
-   * live question takes their pick out of the tallies, their name off the roster, and their token
-   * out of service.
-   */
   @Test
   void removingAPlayerTakesTheirPickNameAndTokenWithThem() throws Exception {
     Auth organiser = organiser();
@@ -66,10 +57,6 @@ class StagingIntegrationTest extends BaseIntegrationTest {
         404);
   }
 
-  /**
-   * Verifies that the standings can only go up on the big screen once the question is reviewed,
-   * that the scene survives a host resync, and that the next question cuts back.
-   */
   @Test
   void standingsGoUpAfterTheReviewAndTheNextQuestionCutsBack() throws Exception {
     Auth organiser = organiser();

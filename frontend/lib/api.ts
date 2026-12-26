@@ -4,10 +4,6 @@ import { clearStoredAuthToken, getStoredAuthToken } from "@/lib/auth";
 const BASE_URL =
   process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:8080";
 
-/**
- * The envelope the backend wraps every response in. Internal to this module:
- * callers never see it, because `request` unwraps success and throws failure.
- */
 interface ApiEnvelope<T> {
   success: boolean;
   data: T;
@@ -15,13 +11,8 @@ interface ApiEnvelope<T> {
 }
 
 /**
- * Every API failure, whether the server refused the request or it never
- * arrived.
- *
- *   status set        the server answered and refused. Its `message` is
- *                     written for people and safe to show.
- *   status undefined  the request never completed (offline, DNS, CORS,
- *                     timeout). The message names a cause nobody can act on.
+ * `status` is set when the server answered and refused; its `message` is then
+ * safe to show. Without it, the request never completed.
  */
 export class HermesError extends Error {
   readonly status?: number;
@@ -39,16 +30,10 @@ export class HermesError extends Error {
   }
 }
 
-/** The HTTP status of a failed call, or undefined when nothing came back. */
 export function errorStatus(error: unknown): number | undefined {
   return error instanceof HermesError ? error.status : undefined;
 }
 
-/**
- * The sentence to show a person when a call fails. The server's own words
- * for a refusal; our words for an outage or a crash, because "Failed to
- * fetch" and "An unexpected error occurred" help no one.
- */
 export function describeError(error: unknown, fallback: string): string {
   if (!(error instanceof HermesError) || !error.isFromServer) {
     return "Can't reach Hermes. Check your connection and try again.";
@@ -60,9 +45,8 @@ export function describeError(error: unknown, fallback: string): string {
 }
 
 /*
- * A 401 on an authenticated call means the organiser's token died. The fetch
- * layer cannot navigate, so it clears the token and tells whoever registered;
- * useOrganiserGuard registers the handler that routes to login.
+ * The fetch layer cannot navigate, so on a 401 it clears the token and calls
+ * the handler useOrganiserGuard registered.
  */
 type UnauthorizedHandler = () => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;
@@ -98,10 +82,7 @@ const client = ky.create({
   },
 });
 
-/**
- * Resolves to the unwrapped payload, or throws {@link HermesError}.
- * 204s and bodiless responses resolve to `undefined`.
- */
+/** 204s and bodiless responses resolve to `undefined`. */
 async function request<T>(
   send: () => Promise<Response>,
   { expectNoBody = false, skipAuth = false } = {},
@@ -151,7 +132,6 @@ async function request<T>(
 }
 
 interface CallOptions {
-  /** Anonymous player calls: never attach the organiser token. */
   skipAuth?: boolean;
   headers?: Record<string, string>;
 }

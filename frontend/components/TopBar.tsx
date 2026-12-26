@@ -3,16 +3,13 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 
 const WIDTHS = {
-  /** Organiser and public pages. */
   page: "max-w-5xl",
-  /** Live session screens, which need the room. */
   stage: "max-w-7xl",
 } as const;
 
 /**
- * The one header every screen shares: the mark on the left, the context's
- * controls on the right. Pass `home={null}` where leaving by accident would
- * hurt, such as a live session.
+ * Pass `home={null}` where leaving by accident would hurt, such as a live
+ * session.
  */
 export function TopBar({
   home = "/",

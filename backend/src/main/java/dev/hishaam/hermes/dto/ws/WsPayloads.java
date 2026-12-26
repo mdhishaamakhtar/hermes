@@ -6,13 +6,6 @@ import dev.hishaam.hermes.entity.enums.StageScene;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Namespace for all outbound STOMP WebSocket message payloads. Each nested record carries an {@link
- * EventType} discriminator as its first field so clients can deserialise on {@code event} without a
- * polymorphic wrapper. Compact constructors omit the {@code event} arg and fill it in
- * automatically. Records in the question-lifecycle section go to {@code session.{id}.question};
- * analytics records go to {@code session.{id}.analytics}.
- */
 public final class WsPayloads {
 
   private WsPayloads() {}
@@ -36,8 +29,6 @@ public final class WsPayloads {
     ANSWER_ACCEPTED,
     ANSWER_REJECTED
   }
-
-  // ─── Question lifecycle events ────────────────────────────────────────────────
 
   public record QuestionDisplayed(
       EventType event,
@@ -74,10 +65,8 @@ public final class WsPayloads {
     }
   }
 
-  /** Minimal passage context included in QUESTION_DISPLAYED for PER_SUB_QUESTION passages. */
   public record PassageContext(Long id, String text) {}
 
-  /** Sent for ENTIRE_PASSAGE mode — all sub-questions displayed simultaneously. */
   public record PassageDisplayed(
       EventType event,
       Long passageId,
@@ -111,8 +100,7 @@ public final class WsPayloads {
       Long questionId, String text, String questionType, List<OptionInfo> options, boolean poll) {}
 
   /**
-   * Host started the timer. {@code questionId} is set for standalone / PER_SUB_QUESTION questions;
-   * {@code passageId} is set for ENTIRE_PASSAGE mode.
+   * {@code questionId} is set for a single question, {@code passageId} for an ENTIRE_PASSAGE block.
    */
   public record TimerStart(EventType event, Long questionId, Long passageId, int timeLimitSeconds) {
     public TimerStart(Long questionId, Long passageId, int timeLimitSeconds) {
@@ -120,27 +108,19 @@ public final class WsPayloads {
     }
   }
 
-  /** Timer expired (or host ended timer early). Answers are now frozen. */
   public record QuestionFrozen(EventType event, Long questionId) {
     public QuestionFrozen(Long questionId) {
       this(EventType.QUESTION_FROZEN, questionId);
     }
   }
 
-  /** ENTIRE_PASSAGE variant of QUESTION_FROZEN — all sub-questions freeze together. */
   public record PassageFrozen(EventType event, Long passageId, List<Long> subQuestionIds) {
     public PassageFrozen(Long passageId, List<Long> subQuestionIds) {
       this(EventType.PASSAGE_FROZEN, passageId, subQuestionIds);
     }
   }
 
-  // ─── Grading events ───────────────────────────────────────────────────────────
-
-  /**
-   * Broadcast after a question is graded. correctOptionIds contains all options with pointValue >
-   * 0; scores holds what each participant who answered earned, keyed by participant id, so a
-   * player's screen shows the graded figure instead of recomputing it.
-   */
+  /** {@code scores} holds what each participant who answered earned, by participant id. */
   public record QuestionReviewed(
       EventType event,
       Long questionId,
@@ -156,7 +136,6 @@ public final class WsPayloads {
     }
   }
 
-  /** The full standings, broadcast to all participants after each question is reviewed. */
   public record ParticipantLeaderboard(
       EventType event, List<ParticipantLeaderboardEntry> leaderboard, long totalParticipants) {
     public ParticipantLeaderboard(
@@ -167,8 +146,6 @@ public final class WsPayloads {
 
   public record ParticipantLeaderboardEntry(
       long participantId, int rank, String displayName, long score) {}
-
-  // ─── Session lifecycle ────────────────────────────────────────────────────────
 
   public record SessionEnd(EventType event) {
     public SessionEnd() {
@@ -186,9 +163,6 @@ public final class WsPayloads {
     }
   }
 
-  // ─── Analytics events ─────────────────────────────────────────────────────────
-
-  /** Someone joined: the new count, and who, so the lobby can show the name arriving. */
   public record ParticipantJoined(
       EventType event, long count, Long participantId, String displayName) {
     public ParticipantJoined(long count, Long participantId, String displayName) {
@@ -196,14 +170,12 @@ public final class WsPayloads {
     }
   }
 
-  /** The host removed a player. That player's screen uses the id to know it was them. */
   public record ParticipantLeft(EventType event, long count, Long participantId) {
     public ParticipantLeft(long count, Long participantId) {
       this(EventType.PARTICIPANT_LEFT, count, participantId);
     }
   }
 
-  /** The host cut the big screen to another scene. */
   public record SceneChanged(EventType event, StageScene scene) {
     public SceneChanged(StageScene scene) {
       this(EventType.SCENE_CHANGED, scene);
@@ -240,10 +212,7 @@ public final class WsPayloads {
     }
   }
 
-  /**
-   * Sent after grading in BLIND/CODE_DISPLAY modes to reveal the full answer distribution. Clients
-   * use this to display the final counts the host was not shown during the TIMED state.
-   */
+  /** The answer distribution BLIND and CODE_DISPLAY held back, sent after grading. */
   public record AnswerReveal(
       EventType event,
       Long questionId,
@@ -276,9 +245,6 @@ public final class WsPayloads {
     }
   }
 
-  // ─── Scoring correction ───────────────────────────────────────────────────────
-
-  /** Broadcast after a host corrects option point values, with every participant's new score. */
   public record ScoringCorrected(
       EventType event,
       Long questionId,

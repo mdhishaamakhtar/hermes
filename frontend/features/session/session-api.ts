@@ -13,13 +13,11 @@ import type {
 type Id = number | string;
 
 /*
- * Results are refused with 409 until the session's ENDED status is committed.
- * The server sends SESSION_END only after that commit, so the reads clients
- * make the instant it lands should succeed; retrying a 409 is a safety net.
+ * Results are refused with 409 until ENDED is committed. SESSION_END is sent
+ * only after that, so this is a safety net.
  */
 const NOT_ENDED_YET = [409];
 
-/** Organiser calls authenticate with the JWT; player calls with a rejoin token. */
 export const sessionsApi = {
   create: (quizId: number) =>
     api.post<{ id: number; joinCode: string }>("/api/sessions", { quizId }),
@@ -62,7 +60,6 @@ export const sessionsApi = {
       { sessionId: Number(sessionId), rejoinToken },
       { skipAuth: true },
     ),
-  /** HTTP fallback for when the realtime answer path does not confirm. */
   submitAnswer: (
     sessionId: Id,
     body: {
@@ -74,7 +71,6 @@ export const sessionsApi = {
     api.post<void>(`/api/sessions/${sessionId}/answers`, body, {
       skipAuth: true,
     }),
-  /** HTTP fallback for a lock-in the realtime path did not confirm. */
   lockIn: (sessionId: Id, body: { rejoinToken: string; questionId: number }) =>
     api.post<void>(`/api/sessions/${sessionId}/lock-in`, body, {
       skipAuth: true,

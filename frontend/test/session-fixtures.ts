@@ -45,7 +45,6 @@ export function displayed(
   };
 }
 
-/** A player's snapshot, on question `questionId` with its timer running. */
 export function rejoined(
   questionId: number,
   patch: Partial<RejoinResponse> = {},

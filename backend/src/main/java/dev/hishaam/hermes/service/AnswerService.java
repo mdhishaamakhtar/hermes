@@ -19,12 +19,6 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Handles participant answer submission and lock-in during a live session. Validates that the
- * session is in the TIMED lifecycle state, enforces question ownership (passage vs standalone),
- * persists answers to PostgreSQL, updates the live per-question tallies in Redis, and broadcasts
- * them.
- */
 @Service
 public class AnswerService {
 
@@ -50,11 +44,7 @@ public class AnswerService {
     this.eventPublisher = eventPublisher;
   }
 
-  /**
-   * Records or replaces a participant's answer for the active question. An empty {@code
-   * selectedOptionIds} clears any existing selection. Idempotent — re-submitting the same options
-   * leaves the live tallies unchanged.
-   */
+  /** An empty {@code selectedOptionIds} clears the selection. */
   @Transactional
   public void submitAnswer(Long sessionId, AnswerRequest request) {
     Long participantId = participantService.resolveParticipantId(request.rejoinToken(), sessionId);
@@ -86,10 +76,6 @@ public class AnswerService {
     broadcastAnswerState(sessionId, question);
   }
 
-  /**
-   * Permanently locks a participant's current selection for the active question. A locked-in answer
-   * cannot be changed. Requires an existing selection — participants must submit before locking in.
-   */
   @Transactional
   public void lockInAnswer(Long sessionId, LockInRequest request) {
     Long participantId = participantService.resolveParticipantId(request.rejoinToken(), sessionId);
@@ -128,7 +114,6 @@ public class AnswerService {
 
     QuizSnapshot snapshot = snapshotService.loadSnapshot(sessionId);
 
-    // For ENTIRE_PASSAGE mode: accept answers for any sub-question in the current passage
     Long currentPassageId = stateStore.getCurrentPassageId(sessionId);
     if (currentPassageId != null) {
       QuizSnapshot.PassageSnapshot passage = snapshot.findPassage(currentPassageId);

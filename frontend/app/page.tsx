@@ -72,8 +72,6 @@ export default function LandingPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <TopBar width="stage">
-        {/* On a phone the code field is right below; the header keeps one
-            action so it never runs past the screen edge. */}
         <ButtonLink
           href="/join"
           variant="ghost"
@@ -89,9 +87,6 @@ export default function LandingPage() {
 
       <main id="main" className="flex-1">
         <section className="mx-auto grid w-full max-w-7xl items-center gap-14 px-4 pt-14 pb-20 sm:px-6 sm:pt-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,30rem)] lg:gap-14 xl:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] xl:gap-20 lg:pt-24 lg:pb-28">
-          {/* On a phone the visitor is most likely a player with a code in
-              hand, so the code field comes straight after the headline; on a
-              wider screen it follows the pitch. */}
           <div className="flex animate-rise flex-col">
             <h1 className="display display-tight max-w-[13ch] text-[clamp(3.25rem,7vw,7rem)] leading-[0.86] tracking-[-0.025em] text-foreground">
               Live quizzes, run like a broadcast.

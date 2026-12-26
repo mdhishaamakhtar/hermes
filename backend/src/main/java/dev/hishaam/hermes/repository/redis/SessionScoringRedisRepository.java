@@ -12,10 +12,8 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
 /**
- * Live answer tallies in Redis: per-question option counts, who has answered, and who has locked
- * in. These are counters for the live display only — the answers themselves, and every score and
- * ranking derived from them, live in PostgreSQL. Core session state lives in {@link
- * SessionStateRedisRepository}.
+ * Counters for the live display only. The answers, and every score derived from them, live in
+ * PostgreSQL.
  */
 @Repository
 public class SessionScoringRedisRepository {
@@ -35,10 +33,8 @@ public class SessionScoringRedisRepository {
   }
 
   /**
-   * Moves one participant's tally from their previous selection to their new one: options they
-   * dropped give a count back, options they added gain one, and the answered set follows whether
-   * anything is still selected. The caller holds the row lock on the participant's answer, so two
-   * changes from the same participant never interleave here.
+   * The caller holds the row lock on the participant's answer, so two changes from one participant
+   * never interleave here.
    */
   public void moveSelection(
       Long sessionId,
@@ -77,7 +73,6 @@ public class SessionScoringRedisRepository {
             SessionRedisKeys.questionLockedInKey(sessionId, questionId), participantId.toString());
   }
 
-  /** The live tallies for one question, alongside the session's participant count. */
   public AnswerStats answerStats(Long sessionId, Long questionId, long totalParticipants) {
     Map<Long, Long> counts = new LinkedHashMap<>();
     redis
@@ -96,7 +91,6 @@ public class SessionScoringRedisRepository {
         lockedIn != null ? lockedIn : 0L);
   }
 
-  /** Deletes the tallies of every question in the session. */
   public void cleanupScoringKeys(Long sessionId, QuizSnapshot snapshot) {
     List<String> keys = new ArrayList<>();
     for (QuizSnapshot.QuestionSnapshot question : snapshot.questions()) {

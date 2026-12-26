@@ -17,10 +17,6 @@ interface LoginResponse {
   token: string;
 }
 
-/**
- * Store the new token, drop anything cached under the previous account, and
- * go where the organiser was headed before login interrupted them.
- */
 function useSignIn() {
   const router = useRouter();
   const { mutate } = useSWRConfig();
@@ -49,8 +45,8 @@ function AuthHeading({ title, lead }: { title: string; lead: string }) {
 }
 
 /**
- * To the other form, still headed for the page login interrupted. Only this
- * link needs the address, so only it waits for it; the form is ready at once.
+ * Only this link needs the address, so only it waits for it; the form is ready
+ * at once.
  */
 function SwitchLink(props: { href: string; children: string }) {
   return (
@@ -199,8 +195,8 @@ export function RegisterForm() {
       return { form: describeError(err, "Couldn't create your account.") };
     }
 
-    // The account exists now. If signing in fails, the login page can
-    // finish the job; there is nothing left to correct here.
+    // The account exists now, so if signing in fails the login page can finish
+    // the job.
     try {
       await signIn(email.trim(), password);
     } catch {

@@ -10,18 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for answer submission guardrails.
- *
- * <p>This suite covers the participant-facing answer path: lock-in prerequisites, empty answer
- * clearing, single-select validation, and the prevention of duplicate freezes.
- */
 class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that locking in requires a submitted non-empty answer and cannot be repeated once an
-   * answer has already been frozen.
-   */
   @Test
   void lockInRequiresASubmittedNonEmptySelectionAndCannotBeRepeated() throws Exception {
     Auth organiser = organiser();
@@ -66,7 +56,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
             "selectedOptionIds",
             List.of(correctOptionId)),
         200);
-    // Submitting an empty selection clears the previous answer
     postJson(
         "/api/sessions/" + sessionId + "/answers",
         null,
@@ -116,10 +105,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Answer is already frozen");
   }
 
-  /**
-   * Verifies that single-select questions reject multi-choice submissions and do not count the
-   * rejected answer toward live stats.
-   */
   @Test
   void singleSelectAnswersRejectMultipleSelectedOptions() throws Exception {
     Auth organiser = organiser();
@@ -160,7 +145,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(tooManyOptions.path("error").path("message").asString())
         .isEqualTo("SINGLE_SELECT questions require exactly one selected option");
 
-    // The rejected submission must not have been counted
     JsonNode sync =
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
     assertThat(
@@ -171,10 +155,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
         .isZero();
   }
 
-  /**
-   * Verifies that changing an answer moves the live tally rather than double-counting: the options
-   * dropped from the selection give their count back, and only the newly added ones gain.
-   */
   @Test
   void changingASelectionMovesTheTallyInsteadOfAccumulating() throws Exception {
     Auth organiser = organiser();
@@ -200,7 +180,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(initial.path("counts").path(String.valueOf(second)).asLong()).isEqualTo(1);
     assertThat(initial.path("totalAnswered").asLong()).isEqualTo(1);
 
-    // Keep `first`, drop `second`, add `third`.
     answer(sessionId, token, questionId, List.of(first, third));
     JsonNode revised = questionStats(sessionId, organiser, questionId);
     assertThat(revised.path("counts").path(String.valueOf(first)).asLong())
@@ -213,10 +192,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(revised.path("totalAnswered").asLong()).isEqualTo(1);
   }
 
-  /**
-   * Verifies the answer path rejects submissions that do not belong to the live question: a
-   * question id absent from the session snapshot, and one from a different quiz entirely.
-   */
   @Test
   void answersForQuestionsOutsideTheSessionSnapshotAreRejected() throws Exception {
     Auth organiser = organiser();
@@ -226,7 +201,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
     long questionId = question.path("id").asLong();
     long optionId = question.path("options").get(0).path("id").asLong();
 
-    // A question that exists, but in a quiz this session was never created from.
     long otherQuizId = createQuiz(organiser, eventId, "Other Quiz");
     JsonNode foreign = createSingleSelectQuestion(organiser, otherQuizId, "Foreign", 1, 30);
     long foreignQuestionId = foreign.path("id").asLong();
@@ -253,8 +227,7 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
                 .asString())
         .isEqualTo("Question is no longer active");
 
-    // A null inside the selection list is caught by bean validation before the service sees it.
-    // (AnswerService keeps its own guard for the STOMP path, which is not bean-validated.)
+    // The STOMP path is not bean-validated, so AnswerService keeps its own guard.
     JsonNode nullOption =
         postJson(
             "/api/sessions/" + sessionId + "/answers",
@@ -264,7 +237,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(nullOption.path("error").path("message").asString()).isEqualTo("must not be null");
   }
 
-  /** Verifies that a finished session stops accepting answers outright. */
   @Test
   void answersAreRefusedOnceTheSessionHasEnded() throws Exception {
     Auth organiser = organiser();
@@ -291,11 +263,6 @@ class AnswerGuardsIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Session is not accepting answers");
   }
 
-  /**
-   * Verifies that clearing an answer before the timer ends really retracts it: the row survives but
-   * stops counting as an answer, scores nothing, and shows an empty selection back to the
-   * participant in the final results.
-   */
   @Test
   void anAnswerClearedBeforeTheTimerEndsIsRetractedFromResults() throws Exception {
     Auth organiser = organiser();

@@ -11,13 +11,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for {@link QuestionService#mergeOptions}.
- *
- * <p>This class verifies the option-merging logic that preserves database IDs when options are
- * updated in-place, adds new options for previously unseen order-index values, and removes options
- * that no longer appear in the request. No database, Redis, or Spring context is involved.
- */
 class QuestionServiceMergeOptionsTest {
 
   private static Method mergeMethod;
@@ -44,10 +37,6 @@ class QuestionServiceMergeOptionsTest {
     return q;
   }
 
-  /**
-   * Verifies that options matching an existing order-index are updated in-place, preserving their
-   * database ID while changing text and point-value.
-   */
   @Test
   void updatesExistingOptionsInPlacePreservingIds() {
     AnswerOption existing =
@@ -62,7 +51,6 @@ class QuestionServiceMergeOptionsTest {
     assertThat(question.getOptions().getFirst().getPointValue()).isEqualTo(8);
   }
 
-  /** Verifies that new options with previously unseen order-indexes are added to the question. */
   @Test
   void addsNewOptionsForUnseenOrderIndexes() {
     AnswerOption existing = AnswerOption.builder().id(10L).orderIndex(0).text("Existing").build();
@@ -76,7 +64,6 @@ class QuestionServiceMergeOptionsTest {
         .containsExactlyInAnyOrder("Existing", "New");
   }
 
-  /** Verifies that options not present in the request are removed from the question. */
   @Test
   void removesOptionsNotInTheRequest() {
     AnswerOption keep = AnswerOption.builder().id(10L).orderIndex(0).text("Keep").build();
@@ -89,10 +76,6 @@ class QuestionServiceMergeOptionsTest {
     assertThat(question.getOptions().getFirst().getText()).isEqualTo("Keep");
   }
 
-  /**
-   * Verifies that when a complete replacement (update, add, remove) happens in a single merge call,
-   * all mutations are applied correctly.
-   */
   @Test
   void handlesUpdateAddAndRemoveTogether() {
     AnswerOption old =

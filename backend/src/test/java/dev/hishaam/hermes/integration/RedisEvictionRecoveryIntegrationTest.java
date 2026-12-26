@@ -8,20 +8,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for surviving the loss of live session state.
- *
- * <p>Session state lives in Redis under a TTL, while the durable record lives in PostgreSQL. If the
- * TTL lapses or Redis is evicted or restarted mid-session, every read path has to fall back to the
- * database instead of failing or reporting a session that has silently emptied out. Nothing else
- * exercises those fallbacks, because a healthy Redis never misses.
- */
+/** A healthy Redis never misses, so nothing else exercises the PostgreSQL fallbacks. */
 class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that the lobby participant count survives eviction by falling back to counting rows,
-   * rather than reporting an empty room to a host who is watching people arrive.
-   */
   @Test
   void lobbyParticipantCountFallsBackToTheDatabaseAfterEviction() throws Exception {
     Auth organiser = organiser();
@@ -54,11 +43,6 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     assertThat(afterEviction.path("joinCode").asString()).isEqualTo(joinCode);
   }
 
-  /**
-   * Verifies that a host reconnecting after eviction gets a coherent, degraded view — the session
-   * is still reported as running with its real participant count and standings, but with no live
-   * question to show, instead of a 500.
-   */
   @Test
   void hostSyncDegradesToADatabaseBackedViewWhenLiveStateIsGone() throws Exception {
     Auth organiser = organiser();
@@ -97,10 +81,6 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     assertThat(sync.path("timeLeftSeconds").isNull()).isTrue();
   }
 
-  /**
-   * Verifies that a participant rejoining after eviction is still recognised and keeps their
-   * answered history, which lives in PostgreSQL, even though the live question view is empty.
-   */
   @Test
   void participantsStillRejoinWithTheirAnswerHistoryAfterEviction() throws Exception {
     Auth organiser = organiser();
@@ -141,10 +121,6 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Eviction Rejoin Quiz");
   }
 
-  /**
-   * Verifies that a host can still close out a session whose live state has been evicted, and that
-   * the answers recorded before the eviction are graded into the final results.
-   */
   @Test
   void aSessionWhoseStateWasEvictedCanStillBeEndedAndProduceResults() throws Exception {
     Auth organiser = organiser();
@@ -184,11 +160,6 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
         .isEqualTo(10);
   }
 
-  /**
-   * Verifies that eviction landing mid-question does not cost participants their marks. The Redis
-   * lifecycle flag that normally signals "grade this now" is gone, so ending the session has to
-   * notice from the durable answers that nothing has been scored yet and grade them anyway.
-   */
   @Test
   void answersRecordedBeforeEvictionAreStillGradedWhenTheSessionEnds() throws Exception {
     Auth organiser = organiser();
@@ -207,7 +178,6 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
     submitAnswer(sessionId, token, questionId, correct);
 
-    // Results are only available once the session has ended.
     assertThat(
             getJson(
                     "/api/sessions/" + sessionId + "/my-results",
@@ -225,7 +195,6 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
                 .asString())
         .isEqualTo("Session has not ended yet");
 
-    // Eviction happens while the question is still live, then the host stops the session.
     flushRedis();
     postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200);
 
@@ -253,9 +222,8 @@ class RedisEvictionRecoveryIntegrationTest extends BaseIntegrationTest {
   }
 
   /**
-   * Verifies the same recovery for an ENTIRE_PASSAGE block. The session row points at the last
-   * sub-question, so ending after an eviction has to recognise the whole block was on screen and
-   * grade every sub-question, not just that one.
+   * The session row points at the block's last sub-question, so recovery has to grade every one,
+   * not just that.
    */
   @Test
   void anEvictedPassageBlockIsGradedInFullWhenTheSessionEnds() throws Exception {

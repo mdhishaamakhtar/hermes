@@ -21,7 +21,6 @@ import { sessionsApi } from "../session-api";
 import type { MyResults } from "../session-types";
 import { drawShareCard, scoredCount } from "./share-card";
 
-/** A player's own results. Their rejoin token on this device is the key. */
 export function ResultsClient() {
   const { id } = useParams<{ id: string }>();
   const isClient = useIsClient();
@@ -145,10 +144,6 @@ function Results({ sessionId }: { sessionId: string }) {
   );
 }
 
-/**
- * The result, said as a sentence rather than a dashboard: where you placed
- * and what you scored, with the numbers set in the data face.
- */
 function Verdict({ results }: { results: MyResults }) {
   const won =
     results.rank === 1 && results.score > 0 && results.totalParticipants > 1;
@@ -205,10 +200,6 @@ function Verdict({ results }: { results: MyResults }) {
   );
 }
 
-/**
- * The result as a picture: shared straight from the phone where it can be,
- * saved as a file where it can't.
- */
 function ShareResult({ results }: { results: MyResults }) {
   const [pending, setPending] = useState(false);
   const share = async () => {
@@ -222,7 +213,6 @@ function ShareResult({ results }: { results: MyResults }) {
         saveFile(file.name, blob);
       }
     } catch (err) {
-      // Closing the share sheet isn't a failure.
       if (!(err instanceof DOMException && err.name === "AbortError")) {
         toast.error("Couldn't make the picture. Try again.");
       }

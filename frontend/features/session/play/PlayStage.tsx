@@ -99,8 +99,6 @@ export function PlayStage({ session }: { session: PlaySession }) {
             />
           )}
 
-          {/* The next question starts from the top, not wherever the last one
-            was scrolled to. */}
           {/* popLayout, not wait: the new question mounts at once, so the
               area under the slate reaches its final height in the slate's
               first frame instead of resizing mid-drop and jolting it. */}
@@ -197,11 +195,7 @@ export function PlayStage({ session }: { session: PlaySession }) {
   );
 }
 
-/**
- * The clock in words, for screen readers only, each said once as it
- * changes: answers opening, ten seconds left, time up. The question itself
- * is read when it takes focus, and the verdict has its own status.
- */
+/** The clock in words, for screen readers only. */
 function TimingAnnouncement({
   lifecycle,
   countdown,
@@ -219,10 +213,9 @@ function TimingAnnouncement({
 }
 
 /**
- * Whether any verdict banner is in sight between the sticky bars. The dock
- * repeats the verdict only once the banners have scrolled away, so the
- * screen never says it twice. `watch` changes when a new set of verdicts
- * lands; null while nothing is graded.
+ * The dock repeats the verdict only once the banners have scrolled away.
+ * `watch` changes when a new set of verdicts lands; null while nothing is
+ * graded.
  */
 function useVerdictInView(watch: string | null) {
   const [inView, setInView] = useState(false);

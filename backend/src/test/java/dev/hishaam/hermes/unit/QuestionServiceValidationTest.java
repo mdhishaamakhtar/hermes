@@ -16,14 +16,6 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for {@link QuestionService#validateQuestionRequest}.
- *
- * <p>This class exercises every exception branch in the private validation method: option count,
- * blank text, point-value rules per question type, duplicate order indexes, per-sub-question timer
- * enforcement, and quiz-level / passage-level order-index uniqueness. No database, Redis, or Spring
- * context is involved.
- */
 class QuestionServiceValidationTest {
 
   private static Method validateMethod;
@@ -101,7 +93,6 @@ class QuestionServiceValidationTest {
     return passage;
   }
 
-  /** Verifies that fewer than two options always produces a {@code BAD_REQUEST}. */
   @Test
   void rejectsWhenFewerThanTwoOptions() {
     assertThatThrownBy(() ->
@@ -117,7 +108,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("at least 2 options");
   }
 
-  /** Verifies that blank or whitespace-only option text is rejected. */
   @Test
   void rejectsBlankOptionText() {
     assertThatThrownBy(() ->
@@ -133,7 +123,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("Option text is required");
   }
 
-  /** Verifies that {@code SINGLE_SELECT} questions must have exactly one positive option. */
   @Test
   void singleSelectRequiresExactlyOnePositiveOption() {
     assertThatThrownBy(() ->
@@ -161,7 +150,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("exactly one option with pointValue > 0");
   }
 
-  /** Verifies that {@code MULTI_SELECT} questions must have at least one positive option. */
   @Test
   void multiSelectRequiresAtLeastOnePositiveOption() {
     assertThatThrownBy(() ->
@@ -177,7 +165,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("at least one option with pointValue > 0");
   }
 
-  /** Verifies that duplicate order-index values within a single question are rejected. */
   @Test
   void rejectsDuplicateOptionOrderIndexes() {
     assertThatThrownBy(() ->
@@ -193,7 +180,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("orderIndex values must be unique within the question");
   }
 
-  /** Verifies that standalone questions must define a positive timeLimitSeconds. */
   @Test
   void standaloneQuestionRequiresPositiveTimeLimit() {
     assertThatThrownBy(() ->
@@ -209,9 +195,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("positive timeLimitSeconds");
   }
 
-  /**
-   * Verifies that a quiz-level orderIndex clash with an existing standalone question is rejected.
-   */
   @Test
   void rejectsQuizLevelOrderIndexClashWithStandaloneQuestion() {
     Quiz quiz = quizWithQuestion(5, 42L);
@@ -229,7 +212,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("orderIndex must be unique within the quiz");
   }
 
-  /** Verifies that a quiz-level orderIndex clash with an existing passage is rejected. */
   @Test
   void rejectsQuizLevelOrderIndexClashWithPassage() {
     Quiz quiz = quizWithPassage(5);
@@ -247,7 +229,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("orderIndex must be unique within the quiz");
   }
 
-  /** Verifies that updating a question skips its own orderIndex during clash detection. */
   @Test
   void allowsSameOrderIndexWhenUpdatingOwnQuestion() {
     Quiz quiz = quizWithQuestion(5, 42L);
@@ -264,10 +245,6 @@ class QuestionServiceValidationTest {
         .doesNotThrowAnyException();
   }
 
-  /**
-   * Verifies that {@code PER_SUB_QUESTION} passage sub-questions must define a positive
-   * timeLimitSeconds.
-   */
   @Test
   void perSubQuestionPassageRequiresPositiveTimeLimit() {
     Passage passage = passageWithSubQuestion(1, null);
@@ -286,7 +263,6 @@ class QuestionServiceValidationTest {
             "PER_SUB_QUESTION passage sub-questions must define a positive timeLimitSeconds");
   }
 
-  /** Verifies that a passage-level orderIndex clash with an existing sub-question is rejected. */
   @Test
   void rejectsPassageLevelOrderIndexClash() {
     Passage passage = passageWithSubQuestion(3, 99L);
@@ -304,7 +280,6 @@ class QuestionServiceValidationTest {
         .hasMessageContaining("orderIndex must be unique within the passage");
   }
 
-  /** Verifies that a valid standalone question passes all validation checks. */
   @Test
   void acceptsValidStandaloneQuestion() {
     assertThatCode(() ->
@@ -322,7 +297,6 @@ class QuestionServiceValidationTest {
         .doesNotThrowAnyException();
   }
 
-  /** Verifies that a valid passage sub-question passes all validation checks. */
   @Test
   void acceptsValidPassageSubQuestion() {
     Passage passage = passageWithSubQuestion(1, null);

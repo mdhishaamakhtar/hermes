@@ -1,9 +1,8 @@
 import type { SVGProps } from "react";
 
 /*
- * Hermes icons: one 20px grid, one 1.5px stroke, square caps and mitred
- * joins, drawn to match the pixel-built logo mark. Every icon is decorative
- * (aria-hidden); the control that holds it carries the accessible name.
+ * One 20px grid, one 1.5px stroke, square caps and mitred joins. Always
+ * aria-hidden: the control that holds an icon carries the name.
  */
 const PATHS = {
   "arrow-right": "M3 10h13M11 5l5 5-5 5",

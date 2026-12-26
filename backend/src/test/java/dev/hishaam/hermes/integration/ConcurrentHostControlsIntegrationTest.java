@@ -17,23 +17,13 @@ import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for host controls that arrive together: a presenter's clicker sending its key
- * twice, a host with the session open in two tabs. Each control checks the lifecycle and then acts
- * on it in several steps, so without serialisation two overlapping presses both pass the check —
- * two "next" presses skip a question. Requests go over real HTTP so they overlap on the server's
- * own threads.
- */
+/** Requests go over real HTTP so they overlap on the server's own threads. */
 class ConcurrentHostControlsIntegrationTest extends BaseIntegrationTest {
 
   private static final int PRESSES = 6;
 
   private final HttpClient http = HttpClient.newHttpClient();
 
-  /**
-   * Verifies that every control pressed several times at once takes effect exactly once: one press
-   * succeeds, the rest are refused as conflicts, and the session moves one step, never two.
-   */
   @Test
   void simultaneousPressesOfEachControlTakeEffectExactlyOnce() throws Exception {
     Auth organiser = organiser();
@@ -63,7 +53,6 @@ class ConcurrentHostControlsIntegrationTest extends BaseIntegrationTest {
     assertStage(organiser, sessionId, "DISPLAYED", 2);
   }
 
-  /** One success among the presses; every other press is a conflict. */
   private static Integer[] okOnce() {
     Integer[] statuses = new Integer[PRESSES];
     statuses[0] = 200;
@@ -79,9 +68,6 @@ class ConcurrentHostControlsIntegrationTest extends BaseIntegrationTest {
     assertThat(sync.path("currentQuestion").path("orderIndex").asInt()).isEqualTo(questionNumber);
   }
 
-  /**
-   * Sends the same control {@value #PRESSES} times, released together, and returns the statuses.
-   */
   private List<Integer> pressTogether(Auth organiser, long sessionId, String control)
       throws Exception {
     HttpRequest request =

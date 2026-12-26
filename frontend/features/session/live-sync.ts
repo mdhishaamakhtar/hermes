@@ -1,34 +1,19 @@
 /**
- * Keeps a live screen honest while it mixes two sources: REST snapshots
- * (the whole truth at one instant) and STOMP events (the news since).
- *
- * Snapshots are taken often: on connect, whenever the tab comes back, and
- * after every control the host presses. That makes two races ordinary,
- * especially when one browser switches between a host tab and a player tab:
- *
- *  - Several triggers fire together (tab shown, window focused, socket
- *    reconnected), and their responses can land in any order. Calls made
- *    while a snapshot is in flight collapse into one follow-up, so they
- *    cost two requests, not five, and land in order.
- *  - An event can land while a snapshot is in flight, and either may be the
- *    newer. Events carry absolute values, so they are replayed on top of the
- *    snapshot: the result is never older than what the stream has already
- *    said, and the snapshot fills in everything the stream missed.
+ * Mixes REST snapshots with the STOMP events around them. Two races are
+ * ordinary: several triggers ask for a snapshot at once, so calls made during
+ * one collapse into a single follow-up; and an event can land while a snapshot
+ * is in flight, so it is replayed on top. Events carry absolute values, so the
+ * result is never older than what the stream has already said.
  */
 export interface LiveSync<A> {
-  /** Dispatch an action that came from the live stream. */
   event: (action: A) => void;
   /**
-   * Fetch and apply a fresh snapshot. Resolves once a snapshot requested
-   * after this call has been applied (or has failed).
+   * Resolves once a snapshot requested after this call has been applied, or has
+   * failed.
    */
   resync: () => Promise<void>;
 }
 
-/**
- * @param dispatch the screen's reducer dispatch
- * @param load fetches a snapshot and applies it; resolves true if it did
- */
 export function createLiveSync<A>(
   dispatch: (action: A) => void,
   load: () => Promise<boolean>,

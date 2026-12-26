@@ -1,18 +1,13 @@
-/**
- * Pure helpers shared by the organiser and player session state machines,
- * and by every screen that lays out finished results.
- */
 import type { PassageTimerMode } from "@/lib/types";
 import type { QuestionStats } from "./session-types";
 
-/** The passage beside the questions on stage. */
 export interface StagePassage {
   id: number;
   text: string;
   timerMode: PassageTimerMode;
 }
 
-/** JSON object keys arrive as strings; the id-keyed maps use numbers. */
+/** JSON object keys arrive as strings. */
 export function numberKeyed(
   record: Record<string | number, number> | undefined,
 ): Record<number, number> {
@@ -37,7 +32,6 @@ export function emptyStats(): QuestionStats {
   };
 }
 
-/** A stats snapshot from REST, with its maps and ids made numeric. */
 export function statsFromSnapshot(
   raw: Record<string, QuestionStats> | undefined,
 ): Record<number, QuestionStats> {
@@ -59,8 +53,7 @@ export function statsFromSnapshot(
 }
 
 /**
- * The options that score. The point map wins when present, because it
- * reflects any correction the organiser made after grading.
+ * The point map wins, because it reflects any correction made after grading.
  */
 export function scoringOptionIds(
   optionPoints: Record<number, number>,
@@ -84,13 +77,11 @@ export function patchStats(
 }
 
 /**
- * The running clock of a question, held as the moment it runs out rather
- * than a number someone has to keep counting down: a throttled tab, a late
- * tick or a re-render can't make it drift. `run` changes whenever the clock
- * (re)starts, which restarts the draining bar.
+ * Held as the moment it runs out, so a throttled tab or a late tick can't make
+ * it drift. `run` changes when the clock (re)starts, which restarts the
+ * draining bar.
  */
 export interface Countdown {
-  /** The question's full time, in seconds. */
   limit: number;
   /** When time runs out, in epoch milliseconds; 0 while nothing runs. */
   endsAt: number;
@@ -106,9 +97,8 @@ export const IDLE_COUNTDOWN: Countdown = { limit: 0, endsAt: 0, run: 0 };
 const SAME_CLOCK_MS = 1500;
 
 /**
- * A clock with `left` seconds on it as of `at`. A reading that agrees with
- * the clock already running changes nothing, so a routine resync never makes
- * the digits or the bar jump.
+ * A reading that agrees with the clock already running changes nothing, so a
+ * routine resync never makes it jump.
  */
 export function startCountdown(
   previous: Countdown,
@@ -131,17 +121,14 @@ export function startCountdown(
   };
 }
 
-/** The clock stopped: time ran out, the host ended it, or none has begun. */
 export function stopCountdown(countdown: Countdown): Countdown {
   return { ...countdown, endsAt: 0 };
 }
 
-/** Whole seconds left at `now`, counting the one in progress. */
 export function secondsLeft(countdown: Countdown, now: number): number {
   return Math.max(0, Math.ceil((countdown.endsAt - now) / 1000));
 }
 
-/** Consecutive questions from one passage, grouped for display. */
 export type PassageGroup<Q> =
   | { kind: "single"; question: Q }
   | { kind: "passage"; passageId: number; text: string; questions: Q[] };
@@ -172,11 +159,8 @@ export function groupByPassage<
 }
 
 /**
- * How an answer went. Only an exact match is correct, but picking some of
- * the right answers can still score, and calling that wrong beside "+5 pts"
- * would contradict itself. One rule for the reveal, the results page and the
- * organiser's review, so a player never reads two verdicts for one answer.
- * A poll has no right answer, so a pick in one is only ever a vote.
+ * Only an exact match is correct, but some of the right answers can still
+ * score, and calling that wrong beside "+5 pts" would contradict itself.
  */
 export type Verdict = "correct" | "partial" | "wrong" | "voted" | "none";
 

@@ -13,17 +13,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for the stored shape of a quiz snapshot.
- *
- * <p>Every session keeps its snapshot as JSON in PostgreSQL for good, and results pages read it
- * back long after the session ended. So the format is a contract with rows already written: the
- * application's mapper must keep reading what earlier versions stored, and must not start writing
- * anything new into it by accident.
- */
+/** Snapshots stay in PostgreSQL for good, so the format is a contract with rows already written. */
 class SnapshotFormatIntegrationTest extends BaseIntegrationTest {
 
-  /** A snapshot exactly as versions before the move to Jackson 3 wrote it, correction included. */
+  /** Exactly as versions before the move to Jackson 3 wrote it. */
   private static final String STORED_BEFORE =
       """
       {"quizId": 7, "title": "Stored Quiz",
@@ -45,7 +38,6 @@ class SnapshotFormatIntegrationTest extends BaseIntegrationTest {
 
   @Autowired private SessionSnapshotService snapshotService;
 
-  /** Verifies that a snapshot stored by an earlier version still loads, field for field. */
   @Test
   void snapshotsStoredByEarlierVersionsStillLoad() {
     QuizSnapshot snapshot = snapshotService.deserialize(STORED_BEFORE);
@@ -68,10 +60,6 @@ class SnapshotFormatIntegrationTest extends BaseIntegrationTest {
     assertThat(passage.subQuestionIds()).containsExactly(12L);
   }
 
-  /**
-   * Verifies that writing a snapshot produces the same fields it was read with — in particular that
-   * the answer-key helpers on a question are not mistaken for data and stored alongside it.
-   */
   @Test
   void writingASnapshotStoresOnlyItsRecordFields() throws Exception {
     String written = snapshotService.serialize(snapshotService.deserialize(STORED_BEFORE));

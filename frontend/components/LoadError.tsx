@@ -4,11 +4,6 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 import { describeError, errorStatus } from "@/lib/api";
 
-/**
- * What a page shows when its data will not load. A missing or forbidden
- * resource is final and says so; anything else is probably temporary and
- * offers a retry.
- */
 export function LoadError({
   error,
   resource,

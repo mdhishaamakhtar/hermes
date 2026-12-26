@@ -5,19 +5,16 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { duration, ease } from "@/lib/motion";
 import type { QuestionLifecycle } from "../session-types";
 
-/** From arrival to lift-off: about 0.8s fully down, long enough to read. */
 const HOLD_MS = 1300;
 
 function pad(number: number) {
   return String(number).padStart(2, "0");
 }
 
-/** "Q04", or "Q04–06" for an all-together passage. */
 export function segmentLabel(first: number, last: number) {
   return last > first ? `Q${pad(first)}–${pad(last)}` : `Q${pad(first)}`;
 }
 
-/** What a segment asks of the room, said on its slate. */
 export function slateDetail(
   questions: { questionType: string; poll?: boolean }[],
 ): string {
@@ -27,24 +24,14 @@ export function slateDetail(
   return multi ? "Pick every right answer" : "One answer";
 }
 
-/*
- * The panel drops in from above and lifts back out the way it came, moving
- * on a transform inside a clipping frame. Both legs share one top speed
- * (about 54px a frame at 60Hz on a 600px stage), so neither feels faster
- * than the other: the drop eases in and settles (`arrive`), the lift eases
- * out of rest and accelerates away (`inOut`). The header, clock and dock
- * stay in view throughout, so nobody loses their place.
- */
+/* Both legs share one top speed, so the drop and the lift feel alike. */
 const ABOVE = "translateY(-100%)";
 const IN_PLACE = "translateY(0%)";
 
 /**
- * The key-blue slate before a question: which segment this is, how many
- * there are, and what kind of answer it wants. It appears only when a
- * question arrives with its timer not yet running, so it never costs a
- * player answering time, and it lifts the moment the timer starts. Place
- * it in a `relative` box around the question; key it by the question so
- * each new one gets its own slate.
+ * Appears only when a question arrives before its timer runs, so it never costs
+ * a player answering time. Place it in a `relative` box and key it by the
+ * question.
  */
 export function QuestionSlate({
   lifecycle,
@@ -58,9 +45,7 @@ export function QuestionSlate({
   first: number;
   last: number;
   total: number;
-  /** What the question asks for: "One answer", "Pick every right answer". */
   detail: string;
-  /** `compact` for small frames: a phone, or the landing demo. */
   size?: "stage" | "compact";
 }) {
   const reduceMotion = useReducedMotion();

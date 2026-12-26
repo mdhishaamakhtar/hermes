@@ -23,14 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
-/**
- * Publishes all STOMP WebSocket events for a session: question lifecycle events (displayed, frozen,
- * reviewed), passage events, timer start, leaderboard updates, session end, and per-participant
- * answer feedback. Drops messages silently while the broker is unavailable, to avoid blocking
- * callers; availability is tracked via Spring's {@link BrokerAvailabilityEvent}, which both the
- * in-process broker and the relay raise. Session-end messages are held until the caller's
- * transaction commits.
- */
+/** Drops messages while the broker is unavailable, rather than block or fail the caller. */
 @Service
 public class SessionEventPublisher {
 
@@ -135,9 +128,8 @@ public class SessionEventPublisher {
   }
 
   /**
-   * Tells players the session is over and hands the organiser the final standings. Both messages
-   * wait for the caller's transaction to commit: clients fetch results as soon as SESSION_END
-   * arrives, and results are refused until the ENDED status is committed.
+   * Waits for the caller's commit: clients fetch results as soon as SESSION_END arrives, and they
+   * are refused until then.
    */
   public void publishSessionEnd(Long sessionId) {
     List<LeaderboardEntry> leaderboard = leaderboardService.standings(sessionId);
@@ -147,10 +139,6 @@ public class SessionEventPublisher {
         new WsPayloads.SessionEndAnalytics(leaderboard, leaderboard.size()));
   }
 
-  /**
-   * Reveals a graded question's answer key and, where the display mode kept the tallies hidden
-   * during the countdown, the final answer distribution.
-   */
   public void publishQuestionReviewed(
       Long sessionId, QuizSnapshot.QuestionSnapshot question, Map<Long, Integer> scores) {
     send(
@@ -181,7 +169,6 @@ public class SessionEventPublisher {
             question.id(), question.correctOptionIds(), question.optionPoints(), scores));
   }
 
-  /** Sends the current standings to the organiser and to every player. */
   public void publishLeaderboard(Long sessionId) {
     List<LeaderboardEntry> leaderboard = leaderboardService.standings(sessionId);
 
@@ -198,10 +185,8 @@ public class SessionEventPublisher {
   }
 
   /**
-   * Streams the live tallies for a question. The organiser always gets every count: their
-   * controller is private, and the big screen decides for itself what the room may see. Players get
-   * what the display mode allows: LIVE the per-option counts, BLIND only how many have answered,
-   * CODE_DISPLAY nothing until review.
+   * The organiser always gets every count. Players get what the display mode allows: LIVE the
+   * per-option counts, BLIND only how many have answered, CODE_DISPLAY nothing until review.
    */
   public void publishAnswerUpdate(
       Long sessionId, QuizSnapshot.QuestionSnapshot question, AnswerStats stats) {
@@ -271,10 +256,7 @@ public class SessionEventPublisher {
     }
   }
 
-  /**
-   * Defers {@link #send} until the current transaction commits, and drops the message if it rolls
-   * back. With no transaction synchronization active there is nothing to wait for, so it sends now.
-   */
+  /** With no transaction active there is nothing to wait for, so it sends now. */
   private void sendAfterCommit(String destination, Object payload) {
     if (!TransactionSynchronizationManager.isSynchronizationActive()) {
       send(destination, payload);

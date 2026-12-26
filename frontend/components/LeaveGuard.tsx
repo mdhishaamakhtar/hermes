@@ -5,9 +5,8 @@ import { useRouter } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/Dialog";
 
 /*
- * Unsaved work, guarded. A form with changes registers itself; while any
- * form has changes, closing or reloading the tab asks first (the browser's
- * own prompt), and following a link inside the app asks with our dialog.
+ * While any form has unsaved changes, closing the tab asks first with the
+ * browser's prompt, and following a link asks with our dialog.
  */
 const unsaved = new Set<symbol>();
 const listeners = new Set<() => void>();
@@ -39,7 +38,6 @@ export function useUnsavedChanges(dirty: boolean) {
   }, [dirty]);
 }
 
-/** Lets go of every unsaved change, so leaving no longer asks. */
 export function forgetUnsavedChanges() {
   unsaved.clear();
   emit();

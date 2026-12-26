@@ -3,7 +3,6 @@
 import { useEffect } from "react";
 import { CrashScreen } from "@/components/CrashScreen";
 
-/** Renders inside the organiser shell, so the account bar stays usable. */
 export default function OrganiserError({
   error,
   retry,

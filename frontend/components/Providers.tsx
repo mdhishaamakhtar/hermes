@@ -6,9 +6,8 @@ import { SWRConfig, type SWRConfiguration } from "swr";
 import { Toaster } from "@/components/ui/Toast";
 import { api, errorStatus } from "@/lib/api";
 
-// Retrying cannot fix a missing login, a forbidden resource, or one that does
-// not exist. Everything else gets a few backed-off retries rather than SWR's
-// default of retrying forever, which left pages silently stuck.
+// Retrying can't fix these. The rest get a few backed-off retries rather than
+// SWR's default of retrying forever.
 const FINAL_STATUSES = new Set([401, 403, 404]);
 const MAX_RETRIES = 3;
 

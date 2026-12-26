@@ -10,16 +10,10 @@ function isEditable(target: EventTarget | null) {
   );
 }
 
-/**
- * A presenter's clicker sends → or Page Down for "next". Bound on both of
- * the host's screens, so the show runs from whichever one the clicker is
- * plugged into. Key repeats and keys typed into a field are ignored, and
- * `advance` decides for itself whether there is a next step right now.
- */
+/** A presenter's clicker sends → or Page Down for "next". */
 export function useClicker(
   advance: () => void,
   enabled = true,
-  /** S puts the standings up on the big screen, or takes them down. */
   toggleStandings?: () => void,
 ) {
   const onAdvance = useEffectEvent(advance);

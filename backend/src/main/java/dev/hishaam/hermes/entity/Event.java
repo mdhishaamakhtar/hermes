@@ -34,9 +34,8 @@ public class Event {
   private String description;
 
   /**
-   * The organiser's catch-all event, made the first time they create a quiz without choosing one.
-   * Quizzes don't need an event; this is where the ones without one live. It never shows as an
-   * event of its own.
+   * The catch-all event for quizzes made without choosing one. It never shows as an event of its
+   * own.
    */
   @Column(name = "default_event", nullable = false)
   @ColumnDefault("false")

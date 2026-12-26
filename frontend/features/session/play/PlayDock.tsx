@@ -9,10 +9,6 @@ import { VERDICT_LABEL, verdictOf, type Verdict } from "../session-state";
 import type { LeaderboardEntry, QuestionLifecycle } from "../session-types";
 import type { PlayQuestion } from "./play-state";
 
-/**
- * The reveal, said in one line for the dock, where it stays in view however
- * far the questions above have scrolled: the verdict, the points, the rank.
- */
 export function reviewSummary(
   questions: PlayQuestion[],
   me: LeaderboardEntry | undefined,
@@ -78,11 +74,8 @@ export function PlayDock({
   onLockIn,
 }: {
   lifecycle: QuestionLifecycle;
-  /** The final question is on screen. */
   last: boolean;
-  /** The reveal in a line, once every question on screen is graded. */
   summary: { verdict: Verdict; text: string } | null;
-  /** The host has the standings up on the big screen. */
   standingsUp: boolean;
   allLocked: boolean;
   lockableCount: number;

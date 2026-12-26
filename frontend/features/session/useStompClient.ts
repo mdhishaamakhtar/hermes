@@ -16,18 +16,14 @@ interface StompOptions {
 const WS_URL =
   process.env.NEXT_PUBLIC_WS_URL || "ws://localhost:8080/ws-hermes";
 
-// Start aggressive; exponential back-off widens the gap on repeat failures.
 const INITIAL_RECONNECT_DELAY_MS = 500;
 const MAX_RECONNECT_DELAY_MS = 5000;
-// STOMP heartbeats catch half-open sockets (Wi-Fi to cellular handoffs, iOS
-// backgrounding) that would otherwise sit silent until the next publish.
-// The server beats at the same rate, so a live socket is never quiet longer.
+// Catches half-open sockets (Wi-Fi to cellular, iOS backgrounding). The server
+// beats at the same rate, so a live socket is never quiet longer.
 const HEARTBEAT_MS = 10_000;
-// A socket quiet for longer than this has missed a beat: when the tab comes
-// back to the front it is replaced rather than trusted.
+// Past this a beat was missed, so a returning tab replaces the socket.
 const QUIET_LIMIT_MS = HEARTBEAT_MS * 1.5;
-// A handshake that hangs (a captive portal, a dead route) is abandoned and
-// retried rather than left to the browser's own, much longer, timeout.
+// For a handshake that hangs: the browser's own timeout is much longer.
 const CONNECT_TIMEOUT_MS = 8000;
 
 function parse(body: string): unknown {
@@ -39,15 +35,10 @@ function parse(body: string): unknown {
 }
 
 /**
- * One STOMP connection for the life of a session screen. Subscriptions are
- * remembered and replayed on every reconnect, and publishes made while the
- * socket is down are queued and flushed once it is back.
- *
- * A tab in the background is the hard case: browsers throttle its timers and
- * may suspend it outright (iOS Safari does), so its socket can die without
- * either end noticing. Outgoing heartbeats tick from a worker, which
- * throttling spares, and a tab that comes back to the front checks it has
- * heard from the server lately; if not, it reconnects at once.
+ * Subscriptions are replayed on every reconnect, and publishes made while the
+ * socket is down are queued. Browsers throttle background tabs, so heartbeats
+ * tick from a worker, and a returning tab checks it has heard from the server
+ * lately.
  */
 export function useStompClient(options: StompOptions = {}) {
   const clientRef = useRef<Client | null>(null);
@@ -55,7 +46,6 @@ export function useStompClient(options: StompOptions = {}) {
   const wantedRef = useRef(new Map<string, (body: unknown) => void>());
   const queueRef = useRef<Array<{ destination: string; body: unknown }>>([]);
   const optionsRef = useRef(options);
-  /** When the server last sent anything, a heartbeat included. */
   const heardAtRef = useRef(0);
   const [connected, setConnected] = useState(false);
 
@@ -123,11 +113,8 @@ export function useStompClient(options: StompOptions = {}) {
     client.activate();
     clientRef.current = client;
 
-    // Reconnect at once when the page returns to the foreground or the
-    // network comes back, instead of waiting out the back-off. A socket that
-    // still claims to be open but has gone quiet is not trusted: after a tab
-    // sat in the background it is usually dead, and every message and answer
-    // would vanish into it until the heartbeat check gave up on it.
+    // Don't wait out the back-off when the tab or the network comes back, and
+    // don't trust a socket that claims to be open but has gone quiet.
     let reconnecting = false;
     let disposed = false;
     const reconnectNow = () => {

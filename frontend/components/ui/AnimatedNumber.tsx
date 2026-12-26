@@ -12,11 +12,6 @@ import {
 import { formatNumber } from "@/lib/format";
 import { duration, ease } from "@/lib/motion";
 
-/**
- * A live count that rolls to its next value: players joining, answers
- * arriving. Each change slides the new figure up through a clipped window,
- * so a jump from 11 to 12 reads as arrival rather than a flicker.
- */
 export function RollingNumber({
   value,
   className = "",
@@ -42,10 +37,6 @@ export function RollingNumber({
   );
 }
 
-/**
- * A total earned over the session, counted up from zero once, when it first
- * lands. Screen readers get the final figure; the tally itself is visual.
- */
 export function CountUp({
   value,
   seconds = 1.1,

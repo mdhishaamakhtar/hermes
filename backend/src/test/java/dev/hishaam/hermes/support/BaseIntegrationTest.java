@@ -66,14 +66,11 @@ import tools.jackson.databind.ObjectMapper;
     classes = Application.class)
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-// Pinned so the default (simple) does not silently stop exercising the relay path. Pinned here, not
-// in @DynamicPropertySource: dynamic properties outrank every @TestPropertySource, so a subclass
-// could never switch modes, while its own @TestPropertySource does override this one.
+// Pinned here, not in @DynamicPropertySource, which outranks every @TestPropertySource: a subclass
+// could then never switch modes.
 @TestPropertySource(properties = "app.stomp.broker.mode=relay")
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class BaseIntegrationTest {
-
-  // ─── Containers ────────────────────────────────────────────────────────────────
 
   private static final DockerImageName REDIS_IMAGE = DockerImageName.parse("redis:8-alpine");
   private static final DockerImageName RABBIT_IMAGE =
@@ -127,8 +124,8 @@ public abstract class BaseIntegrationTest {
     registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
     registry.add("spring.quartz.jdbc.initialize-schema", () -> "always");
     registry.add("spring.quartz.auto-startup", () -> "true");
-    // The clustered JDBC job store polls for new triggers every idleWaitTime (default 30s);
-    // shorten it so freshly scheduled question timers fire promptly in tests.
+    // The job store polls every idleWaitTime (30s by default), so shorten it for timers to fire
+    // promptly.
     registry.add("spring.quartz.properties.org.quartz.scheduler.idleWaitTime", () -> "1000");
     registry.add("app.cors.allowed-origin", () -> "http://localhost:3000");
     registry.add("app.stomp.broker-relay.host", RABBIT::getHost);
@@ -148,7 +145,6 @@ public abstract class BaseIntegrationTest {
 
   @Autowired private StringRedisTemplate redisTemplate;
 
-  /** Present only when the class runs on Spring's in-process broker rather than the relay. */
   @Autowired private ObjectProvider<SimpleBrokerMessageHandler> simpleBroker;
 
   @Autowired private SimpUserRegistry userRegistry;
@@ -157,12 +153,6 @@ public abstract class BaseIntegrationTest {
 
   @LocalServerPort protected int port;
 
-  // ─── Per-test state ────────────────────────────────────────────────────────────
-
-  /**
-   * Drops every Redis key, simulating the session TTL lapsing or the cache being evicted mid-run.
-   * PostgreSQL is left intact, which is exactly the split the live-state fallbacks are built for.
-   */
   protected void flushRedis() {
     try (RedisConnection connection = redisTemplate.getConnectionFactory().getConnection()) {
       connection.serverCommands().flushDb();
@@ -177,16 +167,10 @@ public abstract class BaseIntegrationTest {
             + "questions, passages, quizzes, events, users RESTART IDENTITY CASCADE");
   }
 
-  /**
-   * Counts rows in a table directly, for asserting on data the API deliberately exposes no read
-   * endpoint for — chiefly that cascading deletes leave nothing orphaned.
-   */
   protected long rowCount(String table) {
     Long count = jdbcTemplate.queryForObject("SELECT count(*) FROM " + table, Long.class);
     return count == null ? 0L : count;
   }
-
-  // ─── Fixtures ──────────────────────────────────────────────────────────────────
 
   protected Auth organiser() throws Exception {
     String suffix = UUID.randomUUID().toString().substring(0, 8);
@@ -204,8 +188,6 @@ public abstract class BaseIntegrationTest {
             .path("data");
     return new Auth(login.path("token").asString(), user.path("id").asLong(), email);
   }
-
-  // ─── HTTP ──────────────────────────────────────────────────────────────────────
 
   protected JsonNode postJson(String url, Auth auth, Object body, int statusCode) throws Exception {
     return json(performWithBody(post(url), auth, body).andExpect(status().is(statusCode)));
@@ -326,8 +308,6 @@ public abstract class BaseIntegrationTest {
     };
   }
 
-  // ─── STOMP ─────────────────────────────────────────────────────────────────────
-
   protected String wsUrl() {
     return "ws://localhost:" + port + "/ws-hermes";
   }
@@ -345,7 +325,6 @@ public abstract class BaseIntegrationTest {
     return client;
   }
 
-  /** Connects as the given organiser, or anonymously when {@code token} is null. */
   protected StompSession connect(WebSocketStompClient client, String token) throws Exception {
     StompHeaders headers = new StompHeaders();
     if (token != null) {
@@ -360,10 +339,6 @@ public abstract class BaseIntegrationTest {
     return session;
   }
 
-  /**
-   * Connects expecting the session to be rejected later: any ERROR frame, handling exception, or
-   * transport close counts down the latch.
-   */
   protected StompSession connect(WebSocketStompClient client, String token, CountDownLatch rejected)
       throws Exception {
     StompHeaders headers = new StompHeaders();
@@ -400,8 +375,8 @@ public abstract class BaseIntegrationTest {
   }
 
   /**
-   * Subscribes and returns only once the broker has registered the subscription, so a test never
-   * triggers an event before anyone is listening for it.
+   * Returns only once the broker has registered the subscription, so no event is sent before anyone
+   * listens.
    */
   protected void subscribe(StompSession session, String destination, BlockingQueue<JsonNode> queue)
       throws Exception {
@@ -424,10 +399,8 @@ public abstract class BaseIntegrationTest {
   }
 
   /**
-   * Spring's in-process broker never answers a SUBSCRIBE with a RECEIPT, and registers it on the
-   * executor-backed inbound channel, so {@code subscribe} returning proves nothing. Instead this
-   * polls the broker's own registry until the subscription is in it. The id is unique so that no
-   * other session's subscription can satisfy the lookup.
+   * The in-process broker never answers a SUBSCRIBE with a RECEIPT, so this polls its registry
+   * instead.
    */
   private void subscribeInProcess(
       SimpleBrokerMessageHandler broker,
@@ -451,8 +424,7 @@ public abstract class BaseIntegrationTest {
 
   private boolean isRegistered(
       SimpleBrokerMessageHandler broker, String destination, String subscriptionId) {
-    // The user registry records a SUBSCRIBE as soon as it is dispatched, before the broker has
-    // handled it, so it is consulted only to learn which server-side session to look up.
+    // Dispatched is not yet registered: this only tells which server-side session to look up.
     for (SimpSubscription dispatched :
         userRegistry.findSubscriptions(candidate -> subscriptionId.equals(candidate.getId()))) {
       String sessionId = dispatched.getSession().getId();
@@ -474,7 +446,6 @@ public abstract class BaseIntegrationTest {
     return false;
   }
 
-  /** Where the broker files a subscription: {@code /user/**} maps to a per-session destination. */
   private Set<String> brokerDestinations(String destination, String sessionId) {
     SimpMessageHeaderAccessor subscribe =
         SimpMessageHeaderAccessor.create(SimpMessageType.SUBSCRIBE);
@@ -500,7 +471,6 @@ public abstract class BaseIntegrationTest {
     };
   }
 
-  /** Drains {@code queue} until a frame with the given {@code event} field arrives. */
   protected JsonNode waitForEvent(BlockingQueue<JsonNode> queue, String event) throws Exception {
     long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10);
     JsonNode last = null;
@@ -516,8 +486,6 @@ public abstract class BaseIntegrationTest {
     }
     throw new AssertionError("Timed out waiting for " + event + ", last event was " + last);
   }
-
-  // ─── Plumbing ──────────────────────────────────────────────────────────────────
 
   protected ResultActions perform(MockHttpServletRequestBuilder request, Auth auth)
       throws Exception {

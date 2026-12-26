@@ -10,12 +10,8 @@ import org.quartz.JobExecutionContext;
 import org.quartz.JobExecutionException;
 
 /**
- * Fires when a question/passage timer expires and hands off to {@code SessionEngine}. The question
- * sequence snapshot taken at scheduling time guards against stale firings: if the host advanced or
- * ended the session while this job was pending, the sequence in Redis has moved on and the job
- * no-ops. The check and the expiry run under the session's transition lock, so a host ending the
- * timer early, or advancing, cannot interleave with them. Spring Boot's job factory builds each
- * instance, which is how the collaborators arrive.
+ * The sequence taken at scheduling guards against stale firings: if the host moved on while this
+ * was pending, it no-ops. Check and expiry both run under the session's transition lock.
  */
 @DisallowConcurrentExecution
 public class SessionTimeoutJob implements Job {

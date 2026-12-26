@@ -7,9 +7,8 @@ import { clearStoredAuthToken, getStoredAuthToken } from "@/lib/auth";
 import { leaveTo } from "@/lib/leave";
 
 /**
- * Ends the organiser's session on this device. The cookie always goes with
- * the token: proxy.ts turns anyone still carrying it away from the login
- * page, so one left behind would lock its owner out.
+ * The cookie always goes with the token: proxy.ts turns anyone still carrying
+ * it away from the login page, so one left behind would lock its owner out.
  */
 function endSession(href: string) {
   clearStoredAuthToken();
@@ -28,8 +27,7 @@ function sendToLogin() {
 
 /**
  * For every page only an organiser may use. proxy.ts turns away requests
- * without the cookie; this catches the rest, a token that expired mid-visit
- * or went missing, and brings the organiser back here after signing in.
+ * without the cookie; this catches a token that expired or went missing.
  */
 export function useOrganiserGuard() {
   useEffect(() => {

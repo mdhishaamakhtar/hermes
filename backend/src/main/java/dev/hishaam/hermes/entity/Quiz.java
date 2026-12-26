@@ -40,8 +40,8 @@ public class Quiz {
   private DisplayMode displayMode = DisplayMode.BLIND;
 
   /**
-   * Faster right answers score more: a right answer keeps its full points if given at once, and
-   * loses up to half of them over the timer.
+   * A right answer keeps its full points if given at once, and loses up to half of them over the
+   * timer.
    */
   @Column(name = "speed_scoring", nullable = false)
   @ColumnDefault("false")

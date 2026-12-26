@@ -7,9 +7,8 @@ import { getSiteUrl, siteConfig } from "@/lib/site";
 export const socialImageSize = { width: 1200, height: 630 } as const;
 export const socialImageAlt = siteConfig.ogImageAlt;
 
-// Satori reads WOFF but not the WOFF2 that next/font serves, and it cannot
-// drive a variable width axis, so the social image loads static instances
-// from @fontsource. Archivo Narrow stands in for the app's narrowed Archivo.
+// Satori can't read next/font's WOFF2 or drive a variable width axis, so this
+// loads static WOFF files; Archivo Narrow stands in for narrowed Archivo.
 async function font(pkg: string, file: string) {
   // Cached so the image is drawn at build time, not on every request.
   "use cache";
@@ -38,11 +37,6 @@ const PALETTE = {
 
 const SAMPLE_CODE = "K7Q2XM";
 
-/**
- * The card link previews show, framed like the app's own stage: the tally
- * lit, the promise in the on-screen graphics voice, and the two things a
- * player meets first: a join code, and four lettered answers.
- */
 export async function createSocialImage() {
   const [sans, narrow, mono] = await Promise.all([
     font("schibsted-grotesk", "schibsted-grotesk-latin-400-normal.woff"),
@@ -92,7 +86,6 @@ export async function createSocialImage() {
             HERMES
           </div>
         </div>
-        {/* The tally, lit: a steady square lamp, ink on red. */}
         <div
           style={{
             display: "flex",
@@ -153,7 +146,6 @@ export async function createSocialImage() {
               </div>
             ))}
           </div>
-          {/* The four answer lamps, lettered, in colour-bar order. */}
           <div style={{ display: "flex", gap: 8 }}>
             {PALETTE.bars.map((colour, index) => (
               <div

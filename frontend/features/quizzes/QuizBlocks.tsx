@@ -41,7 +41,6 @@ import {
 } from "./editor-model";
 import { QuestionEditor, QuestionFields } from "./QuestionEditor";
 
-/** What a block needs from the editor to save and delete itself. */
 export interface BlockActions {
   quizDisplayMode: DisplayMode;
   locked: boolean;
@@ -73,7 +72,6 @@ function BlockActionsBar({
   onEdit: () => void;
   onDuplicate?: () => void;
   onDelete: () => void;
-  /** The reorder grip, last in the row, as iOS places it. */
   handle?: ReactNode;
 }) {
   return (
@@ -113,8 +111,6 @@ function BlockActionsBar({
   );
 }
 
-/* ── Questions ────────────────────────────────────────────────────────────── */
-
 export function QuestionBlock({
   question,
   number,
@@ -125,10 +121,8 @@ export function QuestionBlock({
   question: Question;
   /** Position in the running order, as players will see it. */
   number: number;
-  /** The passage this question sits in, if any. */
   passage?: Passage;
   actions: BlockActions;
-  /** The grip that moves the block, for a block in the running order. */
   handle?: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
@@ -160,8 +154,6 @@ export function QuestionBlock({
         passage ? "py-5" : "border border-border bg-surface p-5 sm:p-6"
       }
     >
-      {/* The actions share the facts' row, so the question itself gets the
-          card's full width instead of a column beside them. */}
       <div className="flex items-start justify-between gap-4">
         <p className="meta-line min-w-0 pt-2 text-sm text-subtle">
           <span className="font-mono font-medium text-muted">Q{number}</span>
@@ -238,8 +230,6 @@ export function QuestionBlock({
   );
 }
 
-/* ── Passages ─────────────────────────────────────────────────────────────── */
-
 export function PassageBlock({
   passage,
   firstNumber,
@@ -250,7 +240,6 @@ export function PassageBlock({
   /** Running-order number of its first question. */
   firstNumber: number;
   actions: BlockActions;
-  /** The grip that moves the block in the running order. */
   handle?: ReactNode;
 }) {
   const [editing, setEditing] = useState(false);
@@ -495,8 +484,8 @@ function PassageEditor({
 }
 
 /**
- * A new passage and its first questions, saved together: the server will
- * not store a passage without at least one question.
+ * Saved together: the server will not store a passage without at least one
+ * question.
  */
 export function PassageComposer({
   quizDisplayMode,
@@ -619,8 +608,6 @@ export function PassageComposer({
               onChange={(next) => updateQuestion(index, next)}
               ownTimer={ownTimer}
               quizDisplayMode={quizDisplayMode}
-              // The passage text takes focus first; questions added later
-              // take it as they appear.
               autoFocus={index > 0}
             />
           </li>

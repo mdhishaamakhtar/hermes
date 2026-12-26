@@ -21,21 +21,13 @@ import org.springframework.web.socket.WebSocketHttpHeaders;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for the STOMP/WebSocket event stream.
- *
- * <p>This suite validates the live publish/subscribe layer for session events, question updates,
- * answer acknowledgements, and the authorization boundaries on what a client may subscribe to and
- * send.
- */
 class WebSocketIntegrationTest extends BaseIntegrationTest {
 
   @Autowired private ApplicationContext applicationContext;
 
   /**
-   * Verifies that the suite runs over the RabbitMQ relay that {@code BaseIntegrationTest} pins.
-   * {@code subscribe} works on either broker, so nothing else here would notice if the pin stopped
-   * applying and the application default, the in-process broker, took over.
+   * Every other test here passes on either broker, so only this would notice the relay pin no
+   * longer applying.
    */
   @Test
   void theContextRunsTheRelayAndNoInProcessBroker() {
@@ -47,10 +39,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .isEmpty();
   }
 
-  /**
-   * Verifies that the STOMP flow emits the expected session events and per-user answer
-   * acknowledgements as the organiser starts, runs, and scores a live question.
-   */
   @Test
   void stompFlowPublishesSessionEventsAndPerUserAnswerAcknowledgements() throws Exception {
     Auth organiser = organiser();
@@ -143,22 +131,12 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Lin");
     assertThat(leaderboard.path("leaderboard").get(0).path("score").asLong()).isEqualTo(10);
 
-    // NOTE: calling disconnect() here races with StompBrokerRelayMessageHandler's
-    // per-client circuit teardown — the relay pre-emptively closes the virtual STOMP session
-    // to RabbitMQ before our DISCONNECT frame can be forwarded, producing "Failed to forward
-    // DISCONNECT" ERROR logs from Spring during teardown. Test assertions are unaffected;
-    // RabbitMQ reaps the abandoned session via the STOMP plugin's connection TTL. Silencing
-    // the logger would mask real broker-connection regressions, so the noise is accepted.
+    // disconnect() races with the relay's teardown and logs "Failed to forward DISCONNECT".
+    // Harmless; silencing the logger would mask real connection regressions.
     participantSession.disconnect();
     organiserSession.disconnect();
   }
 
-  /**
-   * Verifies that a refused answer or lock-in comes back to the submitting participant as an
-   * ANSWER_REJECTED frame carrying the originating error code and message, rather than failing
-   * silently. Covers all three rejection reasons the handler can surface: the question not being
-   * open for answers, a lock-in with nothing submitted, and a stale question id.
-   */
   @Test
   void answerAndLockInFailuresReachTheSubmittingParticipantAsRejectionFrames() throws Exception {
     Auth organiser = organiser();
@@ -192,7 +170,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
             .path("rejoinToken")
             .asString();
 
-    // The question is DISPLAYED but the host has not started the timer, so it takes no answers yet.
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     waitForEvent(questionEvents, "QUESTION_DISPLAYED");
 
@@ -208,7 +185,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
     waitForEvent(questionEvents, "TIMER_START");
 
-    // Locking in before submitting anything must be refused, and flagged as a lock-in rejection.
     StompHeaders lockHeaders = new StompHeaders();
     lockHeaders.setDestination("/app/session/" + sessionId + "/lock-in");
     participantSession.send(
@@ -223,7 +199,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Cannot lock in before submitting an answer");
     assertThat(lockTooEarly.path("lockedIn").asBoolean()).isTrue();
 
-    // A late client answering the question that is not on screen must be refused too.
     sendAnswer(
         participantSession, sessionId, rejoinToken, secondQuestionId, secondOptionId, "rej-3");
     JsonNode staleQuestion = waitForEvent(answerAcks, "ANSWER_REJECTED");
@@ -231,7 +206,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     assertThat(staleQuestion.path("questionId").asLong()).isEqualTo(secondQuestionId);
     assertThat(staleQuestion.path("message").asString()).isEqualTo("Question is no longer active");
 
-    // The same participant can still answer the live question afterwards.
     sendAnswer(participantSession, sessionId, rejoinToken, firstQuestionId, firstOptionId, "rej-4");
     assertThat(waitForEvent(answerAcks, "ANSWER_ACCEPTED").path("clientRequestId").asString())
         .isEqualTo("rej-4");
@@ -239,13 +213,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     participantSession.disconnect();
   }
 
-  /**
-   * Verifies that a client cannot publish to a session topic. A frame addressed straight to {@code
-   * /topic/**} never passes through the application, so without a guard the broker would fan it out
-   * to every subscriber — letting anyone end a session, or fake a question or a leaderboard, for
-   * everybody in it. The forged frame must reach no one, the sender must be cut off, and the real
-   * event stream must carry on.
-   */
   @Test
   void clientsCannotPublishToSessionTopics() throws Exception {
     Auth organiser = organiser();
@@ -273,7 +240,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .as("a client SEND to a topic must be refused")
         .isTrue();
 
-    // The next genuine event is the first thing the player hears: the forgery was never relayed.
     postJson(
         "/api/sessions/join",
         null,
@@ -286,7 +252,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     player.disconnect();
   }
 
-  /** Connects with a verbatim Authorization header, bypassing the Bearer-prefixing helper. */
   private StompSession connectWithRawAuthHeader(WebSocketStompClient client, String authHeader)
       throws Exception {
     StompHeaders headers = new StompHeaders();
@@ -322,11 +287,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
             clientRequestId));
   }
 
-  /**
-   * Verifies that a credential the handshake cannot accept degrades the connection to anonymous
-   * rather than failing it — a participant with a stale or malformed token still joins the quiz,
-   * they just get no organiser privileges. Covers both an unusable scheme and an invalid token.
-   */
   @Test
   void unusableCredentialsFallBackToAnAnonymousConnectionInsteadOfFailing() throws Exception {
     Auth owner = organiser();
@@ -338,7 +298,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     JsonNode session = postJson("/api/sessions", owner, Map.of("quizId", quizId), 201).path("data");
     long sessionId = session.path("id").asLong();
 
-    // A token that is well-formed as a header but not a valid JWT.
     WebSocketStompClient client = stompClient();
     StompSession degraded = connect(client, "not-a-real-jwt");
     BlockingQueue<JsonNode> questionEvents = new LinkedBlockingQueue<>();
@@ -354,7 +313,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .as("an unauthenticated client still receives the participant question stream")
         .isEqualTo(questionId);
 
-    // A credential in a scheme the handshake does not understand is ignored the same way.
     WebSocketStompClient basicAuthClient = stompClient();
     StompSession basicAuth = connectWithRawAuthHeader(basicAuthClient, "Basic dXNlcjpwYXNz");
     BlockingQueue<JsonNode> basicAuthEvents = new LinkedBlockingQueue<>();
@@ -364,7 +322,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .isEqualTo(questionId);
     basicAuth.disconnect();
 
-    // …but it is still anonymous, so organiser topics remain closed to it.
     CountDownLatch rejected = new CountDownLatch(1);
     WebSocketStompClient probeClient = stompClient();
     StompSession probe = connect(probeClient, "not-a-real-jwt", rejected);
@@ -377,9 +334,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     degraded.disconnect();
   }
 
-  /**
-   * Verifies that subscribing to the organiser topic of a session that does not exist is denied.
-   */
   @Test
   void organiserTopicsForUnknownSessionsAreRejected() throws Exception {
     Auth owner = organiser();
@@ -394,10 +348,6 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
         .isTrue();
   }
 
-  /**
-   * Verifies that protected organiser topics reject subscriptions from non-owners and anonymous
-   * clients.
-   */
   @Test
   void organiserTopicsRejectSubscriptionsFromNonOwnersAndAnonymousClients() throws Exception {
     Auth owner = organiser();
@@ -412,9 +362,7 @@ class WebSocketIntegrationTest extends BaseIntegrationTest {
     WebSocketStompClient intruderClient = stompClient();
     CountDownLatch intruderRejected = new CountDownLatch(1);
     StompSession intruderSession = connect(intruderClient, intruder.token(), intruderRejected);
-    // The broker relay closes the underlying WebSocket when a subscription is denied, so a
-    // follow-up disconnect() would throw "session has been closed". Drain the rejected frame
-    // and let the transport close on its own rather than forcing a DISCONNECT.
+    // A denied subscription closes the WebSocket, so a disconnect() here would throw.
     intruderSession.subscribe(
         "/topic/session." + sessionId + ".analytics", handler(new LinkedBlockingQueue<>()));
     assertThat(intruderRejected.await(10, TimeUnit.SECONDS))

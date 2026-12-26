@@ -8,22 +8,13 @@ import { Icon } from "@/components/ui/Icon";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { duration, ease } from "@/lib/motion";
 
-/*
- * Shared by the row and its skeleton, so a padding change moves both and the
- * list does not jump when data lands.
- */
+/* Shared with the skeleton, so the list does not jump when data lands. */
 const SHELL =
   "relative flex min-h-[4.5rem] items-center gap-4 border border-border bg-surface px-5 py-3.5";
 
-/** On pointer devices a row's tools wait for hover or focus. */
 const HOVER_REVEAL =
   "[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100";
 
-/**
- * One navigable item in an organiser list: the whole row opens it, and a
- * delete button sits above the link layer. On pointer devices the delete
- * control waits for hover or focus, so a list reads as content first.
- */
 export function ResourceRow({
   href,
   title,
@@ -41,7 +32,6 @@ export function ResourceRow({
   /** Accessible name for the delete button, e.g. "Delete event: Trivia". */
   deleteLabel: string;
   onDelete: () => void;
-  /** Accessible name for the duplicate button, when the row has one. */
   duplicateLabel?: string;
   onDuplicate?: () => void;
 }) {
@@ -97,7 +87,6 @@ export function ResourceRow({
   );
 }
 
-/** Loading twin of {@link ResourceRow}. */
 export function ResourceRowSkeleton({
   subtitle = true,
   leading = false,

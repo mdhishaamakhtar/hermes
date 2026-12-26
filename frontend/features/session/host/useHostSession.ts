@@ -31,9 +31,8 @@ const FOR_PLAYERS = new Set<SessionMessage["event"]>([
 ]);
 
 /**
- * Where the session stands: its status and, while it runs, the phase and
- * the questions on stage. Compared to tell whether a refused control was
- * pressed on a screen that had fallen behind.
+ * Compared to tell whether a refused control was pressed on a screen that had
+ * fallen behind.
  */
 function stageKey(
   status: string,
@@ -66,12 +65,9 @@ function syncStage(sync: HostSessionSync) {
 }
 
 /**
- * The organiser's live session: REST snapshots on connect and on return to
- * the tab, STOMP messages in between, and the controls that drive it. Every
- * control reports its own failure; a host mid-session must never press a
- * button and see nothing happen. Nor does a control wait on the socket to
- * learn what it did: a backgrounded tab's socket can be quiet or dead, so
- * each one reads the session back before its button comes back.
+ * A control never waits on the socket to learn what it did, since a
+ * backgrounded tab's can be dead: it reads the session back before its button
+ * comes back.
  */
 export function useHostSession(sessionId: string) {
   const [state, dispatch] = useReducer(hostReducer, sessionId, (id) =>
@@ -92,7 +88,6 @@ export function useHostSession(sessionId: string) {
     }
   };
 
-  /** The stage in the latest snapshot applied. */
   const snapshotStage = useRef<string | null>(null);
   /** Set the instant a control is pressed, before `pending` renders. */
   const busy = useRef(false);
@@ -171,14 +166,12 @@ export function useHostSession(sessionId: string) {
     setControlError(null);
     try {
       await call();
-      // Read back what the control did rather than wait for the socket to
-      // say so, and keep the button busy until the screen shows it.
       await live.resync();
     } catch (err) {
       if (errorStatus(err) === 409) {
-        // Refused because the session isn't where this screen showed it:
-        // usually it already did this (a tab that sat in the background, a
-        // second press). Catch up, and only explain if nothing moved.
+        // Refused because the session isn't where this screen showed it,
+        // usually because it already did this. Catch up, and only explain if
+        // nothing moved.
         snapshotStage.current = null;
         await live.resync();
         if (
@@ -242,10 +235,6 @@ export function useHostSession(sessionId: string) {
       ),
   };
 
-  /**
-   * The one next step the show is waiting on, if any: what the dock's
-   * primary button does, and what → on a clicker does on either screen.
-   */
   const nextStep: {
     control: HostControl;
     label: string;
@@ -279,19 +268,15 @@ export function useHostSession(sessionId: string) {
     retry: () => void live.resync(),
     pending,
     controlError,
-    /** Every question on stage has been graded, so the host may move on. */
     canAdvance,
     isLastQuestion,
     controls,
     nextStep,
-    /** Takes the next step, unless a control is already in flight. */
     advance: () => {
       if (nextStep && !busy.current) nextStep.run();
     },
-    /** Standings can go up on the big screen once the question is graded. */
     canShowStandings,
 
-    /** Takes a player out of the session; their screen is told. */
     async removePlayer(participantId: number) {
       await sessionsApi.removePlayer(sessionId, participantId);
       dispatch({
@@ -301,7 +286,6 @@ export function useHostSession(sessionId: string) {
       });
     },
 
-    /** Cuts the big screen between the question and the standings. */
     async toggleStandings() {
       if (!canShowStandings) return;
       const scene: StageScene =
@@ -315,7 +299,6 @@ export function useHostSession(sessionId: string) {
       }
     },
 
-    /** Re-score a graded question; the leaderboard recalculates on the server. */
     async correctScoring(
       questionId: number,
       points: Array<{ optionId: number; pointValue: number }>,
@@ -339,10 +322,6 @@ export function useHostSession(sessionId: string) {
 
 export type HostSession = ReturnType<typeof useHostSession>;
 
-/**
- * The reducer action a live message stands for. Lifecycle events and joins
- * arrive on the question topic; counts and standings on analytics.
- */
 function toAction(message: SessionMessage): HostAction | null {
   switch (message.event) {
     case "QUESTION_DISPLAYED":

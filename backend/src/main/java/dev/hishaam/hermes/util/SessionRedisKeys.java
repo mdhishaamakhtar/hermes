@@ -2,7 +2,6 @@ package dev.hishaam.hermes.util;
 
 import java.time.Duration;
 
-/** Redis key layout and TTLs for session-scoped data. Pure static helpers — not a Spring bean. */
 public final class SessionRedisKeys {
 
   public static final Duration SESSION_TTL = Duration.ofHours(48);

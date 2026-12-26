@@ -33,13 +33,6 @@ import java.util.stream.Stream;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Manages anonymous participant join and rejoin flows. Join creates a new {@link
- * dev.hishaam.hermes.entity.Participant} row and issues a 32-character rejoin token. Rejoin
- * reconstructs the live-session view from Redis state and the quiz snapshot so a reconnecting
- * client can resume without missing events — and without learning anything it has not been told
- * yet.
- */
 @Service
 public class ParticipantService {
 
@@ -48,11 +41,8 @@ public class ParticipantService {
       "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
   /**
-   * Striped by session. A join or a leave changes the participant count and announces the new
-   * value; a room joining at once does that from many threads, and without a lock the smaller count
-   * can be announced last and stick on every screen. Holding one across both keeps the
-   * announcements in the order the count changed. It orders one instance only: replicas behind a
-   * relay would need the count versioned on the wire.
+   * Striped by session. A join changes the count and announces it; without a lock, a room joining
+   * at once can have a smaller count announced last. Orders one instance only.
    */
   private final Object[] countLocks = Stream.generate(Object::new).limit(64).toArray();
 
@@ -105,8 +95,7 @@ public class ParticipantService {
             .findById(sessionId)
             .orElseThrow(() -> AppException.notFound("Session not found"));
 
-    // Players may join until the session ends. A latecomer enters at the question on screen and
-    // simply has no answers for the ones already played.
+    // A latecomer enters at the question on screen.
     if (session.getStatus() == SessionStatus.ENDED) {
       throw AppException.conflict("This session has ended");
     }
@@ -216,10 +205,8 @@ public class ParticipantService {
   }
 
   /**
-   * Takes a player out of a running or waiting session, usually a name that should not be on the
-   * big screen. Their answers and their place on the board go with them, a live question's tallies
-   * drop their pick, and their own screen is told it was them. Callers authorize and hold the
-   * session's transition lock, so this cannot interleave with grading.
+   * Callers authorize and hold the session's transition lock, so this cannot interleave with
+   * grading.
    */
   @Transactional
   public void removeParticipant(Long sessionId, Long participantId) {
@@ -269,7 +256,6 @@ public class ParticipantService {
     return questionId == null ? List.of() : List.of(snapshot.requireQuestion(questionId));
   }
 
-  /** Resolves a participant ID from a rejoin token, checking Redis first with DB fallback. */
   public Long resolveParticipantId(String rejoinToken, Long sessionId) {
     ParticipantRejoinTokenRedisRepository.TokenEntry entry = rejoinTokenStore.find(rejoinToken);
     if (entry != null) {
@@ -279,7 +265,6 @@ public class ParticipantService {
       return entry.participantId();
     }
 
-    // Postgres fallback: token expired from Redis
     Participant participant =
         participantRepository
             .findByRejoinToken(rejoinToken)

@@ -6,15 +6,10 @@ import java.time.Duration;
 import org.springframework.stereotype.Component;
 
 /**
- * Runs one session's lifecycle transitions one at a time, across threads and instances.
- *
- * <p>Every transition checks the lifecycle and then acts on it in several steps, so two that
- * overlap can both pass the check: two "next" presses advance twice and skip a question, two
- * "start" presses advance past the first, and a timer expiring while the host ends it early grades
- * the question twice. Those overlaps are ordinary, not exotic — a presenter's clicker that sends
- * its key twice, a host with the session open in two tabs. Holding this lock across the check and
- * the transaction makes the second caller see the first one's result, so it is refused as a
- * conflict (or, for the timer, finds nothing left to do).
+ * Runs one session's transitions one at a time, across threads and instances. Each checks the
+ * lifecycle and then acts on it, so two that overlap could both pass the check: two "next" presses
+ * would skip a question. A clicker that sends its key twice makes that ordinary. The second caller
+ * sees the first one's result and is refused.
  */
 @Component
 public class SessionTransitions {
@@ -31,18 +26,11 @@ public class SessionTransitions {
     this.stateStore = stateStore;
   }
 
-  /**
-   * Runs a host-requested transition under the lock. A host is refused with a conflict if another
-   * transition holds the session for longer than a few seconds.
-   */
   public void run(Long sessionId, Runnable transition) {
     runWaiting(sessionId, HOST_WAIT, transition);
   }
 
-  /**
-   * Runs a transition that must not be skipped, such as the timer expiring, waiting as long as a
-   * holder could keep the lock.
-   */
+  /** For a transition that must not be skipped, such as the timer expiring. */
   public void runPatiently(Long sessionId, Runnable transition) {
     runWaiting(sessionId, LOCK_TTL, transition);
   }

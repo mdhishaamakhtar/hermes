@@ -1,8 +1,3 @@
-/**
- * A player's result as a picture to share: a 16:9 frame in the station's
- * own look (video black, the display face, one key-light accent), drawn on
- * a canvas so it needs no server and no upload.
- */
 import { ordinal } from "@/lib/format";
 import { siteConfig } from "@/lib/site";
 import type { MyResults } from "../session-types";
@@ -11,7 +6,6 @@ const WIDTH = 1200;
 const HEIGHT = 675;
 const PAD = 72;
 
-/** The page's own fonts and colours, read back so the card matches it. */
 function look() {
   const root = getComputedStyle(document.documentElement);
   const probe = document.createElement("span");
@@ -35,7 +29,6 @@ function look() {
   };
 }
 
-/** Shortens text to fit a width, ending it with an ellipsis. */
 function fit(ctx: CanvasRenderingContext2D, text: string, width: number) {
   if (ctx.measureText(text).width <= width) return text;
   let cut = text;
@@ -45,7 +38,6 @@ function fit(ctx: CanvasRenderingContext2D, text: string, width: number) {
   return `${cut.trimEnd()}…`;
 }
 
-/** Questions asked that had a right answer to get: polls don't count. */
 export function scoredCount(results: MyResults): number {
   return results.questions.filter(
     (question) => question.asked && !question.poll,
@@ -68,14 +60,11 @@ export async function drawShareCard(results: MyResults): Promise<Blob> {
   ctx.strokeRect(1, 1, WIDTH - 2, HEIGHT - 2);
   ctx.textBaseline = "alphabetic";
 
-  // The bug: the station's name, top left, as on every screen.
   ctx.fillStyle = style.foreground;
   ctx.font = `700 26px ${style.sans}`;
   ctx.letterSpacing = "6px";
   ctx.fillText(siteConfig.name.toUpperCase(), PAD, PAD + 18);
 
-  // The off-air lamp, top right, as the screens show a finished session: a
-  // hollow square and the word, in an outline.
   ctx.font = `600 20px ${style.mono}`;
   ctx.letterSpacing = "4px";
   const tag = "FINAL";
@@ -90,12 +79,10 @@ export async function drawShareCard(results: MyResults): Promise<Blob> {
   ctx.fillText(tag, boxX + 40, PAD + 15);
   ctx.letterSpacing = "0px";
 
-  // The quiz, as the eyebrow.
   ctx.fillStyle = style.muted;
   ctx.font = `500 30px ${style.mono}`;
   ctx.fillText(fit(ctx, results.quizTitle, WIDTH - PAD * 2), PAD, 250);
 
-  // The result: the place lit, the field it came from in legal white.
   const won = results.rank === 1 && results.totalParticipants > 1;
   const place = won ? "1st place" : ordinal(results.rank);
   const field = won ? "" : ` of ${results.totalParticipants}`;
@@ -108,13 +95,11 @@ export async function drawShareCard(results: MyResults): Promise<Blob> {
   ctx.fillText(field, PAD - 6 + placeWidth, 400);
   ctx.fontStretch = "normal";
 
-  // Who, and how: one line in the interface face.
   ctx.fillStyle = style.foreground;
   ctx.font = `600 40px ${style.sans}`;
   const detail = `${results.displayName} · ${results.score} points · ${results.correctCount} of ${scoredCount(results)} right`;
   ctx.fillText(fit(ctx, detail, WIDTH - PAD * 2), PAD, 470);
 
-  // Where it happened.
   ctx.fillStyle = style.border;
   ctx.fillRect(PAD, HEIGHT - PAD - 46, WIDTH - PAD * 2, 2);
   ctx.fillStyle = style.subtle;

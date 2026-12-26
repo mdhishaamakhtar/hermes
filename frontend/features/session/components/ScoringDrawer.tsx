@@ -14,10 +14,6 @@ export interface ScoringTarget {
   options: Array<{ id: number; text: string; pointValue: number }>;
 }
 
-/**
- * Re-score a graded question. Saving recalculates every player's total on
- * the server; the leaderboard updates the moment it lands.
- */
 export function ScoringDrawer({
   open,
   target,
@@ -124,7 +120,6 @@ function ScoringForm({
                   value={points[index]}
                   inputMode="numeric"
                   data-autofocus={index === 0 || undefined}
-                  // Typing replaces the old value instead of joining it.
                   onFocus={(event) => event.currentTarget.select()}
                   onChange={(event) => {
                     const raw = event.target.value;

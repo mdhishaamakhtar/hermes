@@ -13,20 +13,9 @@ import org.springframework.messaging.simp.stomp.StompSession;
 import org.springframework.web.socket.messaging.WebSocketStompClient;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for destructive deletes across the ownership tree.
- *
- * <p>Deleting an event has to unwind everything hanging off it — quizzes, their sessions, and the
- * participants and answers recorded against those sessions. Those last two tables have no read
- * endpoint, so orphans would be invisible to every other suite; these tests assert on row counts
- * directly.
- */
+/** Participants and answers have no read endpoint, so these assert on row counts directly. */
 class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that deleting an event with a played-through session removes the participants and
-   * answers belonging to it, and leaves an unrelated organiser's data untouched.
-   */
   @Test
   void deletingAnEventRemovesItsSessionsParticipantsAndAnswers() throws Exception {
     Auth owner = organiser();
@@ -36,7 +25,6 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
     long questionId = question.path("id").asLong();
     long optionId = question.path("options").get(0).path("id").asLong();
 
-    // A second organiser's event must survive the delete untouched.
     Auth bystander = organiser();
     long bystanderEventId = createEvent(bystander, "Innocent Event");
     long bystanderQuizId = createQuiz(bystander, bystanderEventId, "Innocent Quiz");
@@ -118,10 +106,6 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Innocent Event");
   }
 
-  /**
-   * Verifies the same unwind one level down: deleting a played quiz directly takes its sessions and
-   * participants with it and leaves the parent event intact.
-   */
   @Test
   void deletingAPlayedQuizRemovesItsSessionsAndParticipantsButKeepsTheEvent() throws Exception {
     Auth owner = organiser();
@@ -146,10 +130,6 @@ class EventDeletionCascadeIntegrationTest extends BaseIntegrationTest {
         .isEmpty();
   }
 
-  /**
-   * Verifies the no-sessions path: an event whose quizzes were never played still deletes cleanly,
-   * taking its quizzes and questions with it.
-   */
   @Test
   void deletingAnEventWithoutSessionsStillRemovesItsQuizzesAndQuestions() throws Exception {
     Auth owner = organiser();

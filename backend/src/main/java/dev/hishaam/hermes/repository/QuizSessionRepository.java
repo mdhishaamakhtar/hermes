@@ -14,16 +14,14 @@ public interface QuizSessionRepository extends JpaRepository<QuizSession, Long> 
   List<QuizSession> findByQuizIdOrderByCreatedAtDesc(Long quizId);
 
   /**
-   * Projects ids only. Deletion paths bulk-delete sessions and then cascade-remove the owning quiz
-   * or event; loading the session entities first would leave them managed and stale, and Hibernate
-   * would fail the flush on their now-removed quiz reference.
+   * Ids only: loading the entities before a bulk delete would leave them managed and stale, and
+   * fail the flush.
    */
   @Query("SELECT s.id FROM QuizSession s WHERE s.quiz.id IN :quizIds")
   List<Long> findIdsByQuizIdIn(@Param("quizIds") List<Long> quizIds);
 
   boolean existsByQuizIdAndStatusIn(Long quizId, List<SessionStatus> statuses);
 
-  /** Finished sessions of these quizzes, the most recently ended first. */
   List<QuizSession> findByQuizIdInAndStatusOrderByEndedAtDesc(
       List<Long> quizIds, SessionStatus status);
 

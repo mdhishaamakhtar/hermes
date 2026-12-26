@@ -17,7 +17,6 @@ import { resultsCsv, resultsFileName } from "./results-model";
 import { Insights, PlayersTable } from "./ResultsDetail";
 import { RunAgainButton } from "./RunAgain";
 
-/** A finished session, reviewed from the organiser's side at any later time. */
 export function ReviewClient() {
   const { id: sessionId } = useParams<{ id: string }>();
   const {

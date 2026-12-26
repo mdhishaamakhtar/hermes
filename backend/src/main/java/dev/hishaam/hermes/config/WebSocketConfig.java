@@ -17,30 +17,17 @@ import org.springframework.scheduling.TaskScheduler;
 import org.springframework.web.socket.config.annotation.*;
 
 /**
- * Configures STOMP over WebSocket, backed by either Spring's in-memory simple broker or a full
- * relay to an external STOMP broker such as RabbitMQ.
+ * STOMP over the in-memory simple broker, or relayed to an external one, chosen by {@code
+ * app.stomp.broker.mode}. The simple broker keeps subscriptions in the process that owns the
+ * WebSocket, so more than one replica needs the relay.
  *
- * <p>The mode is set by {@code app.stomp.broker.mode} ({@code STOMP_BROKER_MODE}) and defaults to
- * {@code simple}, which needs no broker service at all. A single-instance deployment behaves
- * identically either way; the relay only becomes necessary to fan messages out across replicas,
- * since the simple broker keeps subscriptions in the process that owns the WebSocket. Switching is
- * a pure configuration change — set the mode to {@code relay} and supply the relay properties.
- *
- * <p>The simple broker sends and expects STOMP heartbeats every {@value #HEARTBEAT_MS} ms, as the
- * relay's broker does. Without them a socket that dies quietly (a phone that slept, a tab the
- * browser suspended, an idle proxy) is never noticed by either end, and the client sits on a dead
- * connection believing it is live.
- *
- * <p>In relay mode the Reactor Netty TCP client is tuned with TCP keepalive to survive Railway's
- * idle-connection proxy timeout (~60 s) and a dynamic {@code remoteAddress} supplier so DNS is
- * re-resolved on each reconnect attempt (works around stale IPs after broker container restarts —
- * SPR-13702).
+ * <p>Without heartbeats, a socket that dies quietly (a phone that slept, an idle proxy) is never
+ * noticed by either end.
  */
 @Configuration
 @EnableWebSocketMessageBroker
 public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
 
-  /** Value of {@code app.stomp.broker.mode} that selects the external relay. */
   private static final String MODE_RELAY = "relay";
 
   /** Heartbeat interval each way; the frontend client uses the same. */
@@ -100,7 +87,6 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     config.setApplicationDestinationPrefixes("/app");
 
     if (!MODE_RELAY.equalsIgnoreCase(brokerMode)) {
-      // In-process broker: same destinations and the same /user/** routing, no broker service.
       config
           .enableSimpleBroker("/topic", "/queue")
           .setHeartbeatValue(new long[] {HEARTBEAT_MS, HEARTBEAT_MS})
@@ -108,10 +94,9 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
       return;
     }
 
-    // Custom TCP client: aggressive keepalive to survive Railway's idle-connection
-    // proxy (~60s timeout), connect timeout to bound reconnect resource usage, and
-    // a remoteAddress supplier so DNS is re-resolved on each reconnect attempt
-    // (fixes stale-IP after RabbitMQ container restart on Railway — SPR-13702).
+    // Keepalive survives Railway's idle-connection proxy (~60s). The address supplier re-resolves
+    // DNS on every reconnect, since the broker's IP changes when its container restarts
+    // (SPR-13702).
     ReactorNettyTcpClient<byte[]> tcpClient =
         new ReactorNettyTcpClient<>(
             client ->

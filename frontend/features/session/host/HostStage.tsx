@@ -330,7 +330,6 @@ export function HostStage({ session }: { session: HostSession }) {
   );
 }
 
-/** A question as the host sees it: every count, whatever the room is shown. */
 function ControllerQuestion({
   question,
   stats,
@@ -347,8 +346,6 @@ function ControllerQuestion({
   const total = stats.totalAnswered;
   return (
     <div className="py-4 first:pt-3">
-      {/* Beside the question on a wide screen; under it on a phone, where
-          it would squeeze the question to a word a line. */}
       <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between sm:gap-4">
         <h2
           className={`display text-balance text-foreground ${

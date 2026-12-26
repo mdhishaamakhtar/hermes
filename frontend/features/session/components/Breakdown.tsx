@@ -17,10 +17,6 @@ import type { MyQuestionResult, QuestionResult } from "../session-types";
 import { AnswerOption, type OptionState } from "./AnswerOption";
 import { PassagePanel } from "./SessionChrome";
 
-/**
- * Finished questions laid out in running order, with each passage's text
- * shown once above the questions that belong to it.
- */
 export function ResultGroups<
   Q extends { passageId: number | null; passageText: string | null },
 >({
@@ -97,7 +93,6 @@ function QuestionShell({
   );
 }
 
-/** One question's answer spread, for the organiser. */
 export function QuestionBreakdown({
   question,
   participantCount,
@@ -186,7 +181,6 @@ const VERDICT_TONE: Record<Verdict, BadgeTone> = {
   none: "neutral",
 };
 
-/** One question as a player answered it: their picks against the key. */
 export function MyQuestionBreakdown({
   question,
 }: {

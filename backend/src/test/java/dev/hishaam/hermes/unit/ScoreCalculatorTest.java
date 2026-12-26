@@ -14,21 +14,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for scoring math.
- *
- * <p>This class stays at the function level: score math, correctness checks, participant score
- * aggregation, and answer-time clamping. It intentionally avoids persistence, Redis, and session
- * orchestration.
- */
 class ScoreCalculatorTest {
 
   private final ScoreCalculator scoreCalculator = new ScoreCalculator();
 
-  /**
-   * Verifies that selected option points are summed correctly and that negative totals are clamped
-   * to zero.
-   */
   @Test
   void computesPositiveScoresAndClampsNegativeTotalsToZero() {
     QuizSnapshot.QuestionSnapshot question =
@@ -42,10 +31,6 @@ class ScoreCalculatorTest {
     assertThat(scoreCalculator.computeScore(answer(1L, 99L), question, false)).isZero();
   }
 
-  /**
-   * Verifies speed scoring: an instant right answer keeps every point, one at the buzzer keeps
-   * half, one halfway through keeps three quarters, and a zero score stays zero.
-   */
   @Test
   void speedScoringTakesUpToHalfOfARightAnswerOverTheTimer() {
     QuizSnapshot.QuestionSnapshot question =
@@ -61,7 +46,6 @@ class ScoreCalculatorTest {
     assertThat(scoreCalculator.computeScore(timed(30_000L, 10L), question, false)).isEqualTo(20);
   }
 
-  /** Verifies that a poll scores nothing, whatever its options carry. */
   @Test
   void aPollScoresNothing() {
     QuizSnapshot.QuestionSnapshot poll =
@@ -81,10 +65,6 @@ class ScoreCalculatorTest {
     assertThat(scoreCalculator.isCorrectSelection(answer(1L, 10L), poll)).isFalse();
   }
 
-  /**
-   * Verifies that on a multi-select question correctness requires an exact, non-empty match with
-   * all positive-value options and rejects partial, extra, or null selections.
-   */
   @Test
   void multiSelectCorrectnessRequiresExactNonEmptySetOfPositiveOptions() {
     QuizSnapshot.QuestionSnapshot question =
@@ -101,9 +81,8 @@ class ScoreCalculatorTest {
   }
 
   /**
-   * Verifies that on a single-select question picking any scoring option is correct. After a
-   * scoring correction two options can both be worth points; a player can only choose one of them,
-   * so demanding the full set would mark everyone wrong — including the people who just scored.
+   * After a correction two options can both score; demanding the full set would mark everyone
+   * wrong.
    */
   @Test
   void singleSelectCorrectnessAcceptsAnyScoringOption() {
@@ -120,7 +99,6 @@ class ScoreCalculatorTest {
     assertThat(scoreCalculator.isCorrectSelection(answer(1L), question)).isFalse();
   }
 
-  /** Verifies answer-time clamping against the configured timer window. */
   @Test
   void boundsAnswerTimingToTheTimerWindow() {
     long startedAt = Instant.parse("2026-01-01T00:00:00Z").toEpochMilli();

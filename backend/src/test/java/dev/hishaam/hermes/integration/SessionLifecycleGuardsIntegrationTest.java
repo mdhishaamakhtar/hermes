@@ -13,21 +13,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for lifecycle guardrails on sessions.
- *
- * <p>This suite focuses on invalid or out-of-order transitions: creation rules, double-starts,
- * timer state checks, and automatic session ending when the final question is completed.
- */
 class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
 
-  /** Injected so tests can reach the engine the way a Quartz timeout job does — directly. */
+  /** To reach the engine the way a Quartz job does, directly. */
   @Autowired private SessionEngine engine;
 
-  /**
-   * Verifies that session creation and lifecycle transitions are rejected when the quiz is empty or
-   * when the host attempts to move the session out of order.
-   */
   @Test
   void sessionRejectsCreationWithoutQuestionsAndOutOfOrderTransitions() throws Exception {
     Auth organiser = organiser();
@@ -74,10 +64,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Timer can only be started when question is in DISPLAYED state");
   }
 
-  /**
-   * Verifies that advancing past the final reviewed question closes the session and produces final
-   * results instead of leaving the session stranded.
-   */
   @Test
   void advancingPastTheFinalReviewedQuestionEndsTheSession() throws Exception {
     Auth organiser = organiser();
@@ -128,10 +114,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(results.path("leaderboard").get(0).path("score").asLong()).isEqualTo(10);
   }
 
-  /**
-   * Verifies that ending a session while a question is still timed freezes the live answer state,
-   * grades the question, and exposes the stored result to the participant.
-   */
   @Test
   void endingSessionWhileQuestionIsTimedFreezesAndGradesUnlockedAnswers() throws Exception {
     Auth organiser = organiser();
@@ -155,7 +137,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
-    // Ada answers but never locks in; the host ends the session mid-timer
     postJson(
         "/api/sessions/" + sessionId + "/answers",
         null,
@@ -190,10 +171,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(myResults.path("questions").get(0).path("pointsEarned").asInt()).isEqualTo(10);
   }
 
-  /**
-   * Verifies that only the session owner can drive control endpoints and that failed attempts do
-   * not disturb the active session state.
-   */
   @Test
   void sessionControlEndpointsRejectOrganisersWhoDoNotOwnTheSession() throws Exception {
     Auth owner = organiser();
@@ -217,19 +194,12 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
         postJson("/api/sessions/" + sessionId + "/end", intruder, Map.of(), 403);
     assertThat(forbiddenEnd.path("error").path("code").asString()).isEqualTo("FORBIDDEN");
 
-    // The failed attempts must not have disturbed the session: the owner can still run it
     postJson("/api/sessions/" + sessionId + "/start", owner, Map.of(), 200);
     assertThat(
             getJson("/api/sessions/" + sessionId + "/status", owner, 200).path("data").asString())
         .isEqualTo("ACTIVE");
   }
 
-  /**
-   * Verifies the engine's own entry guards, which a late Quartz job reaches directly rather than
-   * through the authorised host endpoints. A timeout that fires after the host already closed the
-   * question must not re-freeze or re-grade it, and one that fires before the session is running
-   * must do nothing at all.
-   */
   @Test
   void engineIgnoresTimerExpiryThatArrivesAfterTheQuestionHasAlreadyClosed() throws Exception {
     Auth organiser = organiser();
@@ -244,7 +214,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
             .path("id")
             .asLong();
 
-    // Before the session starts, Redis still says LOBBY: both engine entry points must no-op.
     assertThatCode(() -> engine.advanceSessionInternal(sessionId)).doesNotThrowAnyException();
     assertThatCode(() -> engine.onTimerExpired(sessionId)).doesNotThrowAnyException();
     assertThat(
@@ -264,7 +233,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
         getJson("/api/sessions/" + sessionId + "/host-sync", organiser, 200).path("data");
     assertThat(reviewing.path("questionLifecycle").asString()).isEqualTo("REVIEWING");
 
-    // The Quartz job for this question now fires late — the question is no longer TIMED.
     engine.onTimerExpired(sessionId);
 
     JsonNode afterLateFiring =
@@ -274,16 +242,11 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("REVIEWING");
     assertThat(afterLateFiring.path("currentQuestion").path("id").asLong()).isEqualTo(questionId);
 
-    // Starting the timer again on a reviewed question is still refused.
     assertThatThrownBy(() -> engine.startTimerInternal(sessionId))
         .isInstanceOf(AppException.class)
         .hasMessage("Timer can only be started when question is in DISPLAYED state");
   }
 
-  /**
-   * Verifies that a host who abandons the plan and ends a session that never left the lobby gets a
-   * clean ENDED session, with no question events broadcast to participants who never saw one.
-   */
   @Test
   void endingASessionThatNeverStartedClosesItWithoutBroadcastingQuestionEvents() throws Exception {
     Auth organiser = organiser();
@@ -316,10 +279,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(results.path("leaderboard").get(0).path("score").asLong()).isZero();
   }
 
-  /**
-   * Verifies that ending a session while an ENTIRE_PASSAGE block is still counting down freezes and
-   * grades the whole block, so answers submitted right before the host stopped still score.
-   */
   @Test
   void endingDuringATimedPassageFreezesAndGradesEverySubQuestion() throws Exception {
     Auth organiser = organiser();
@@ -370,7 +329,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
     answer(sessionId, token, firstSubId, firstCorrect);
     answer(sessionId, token, secondSubId, secondCorrect);
 
-    // The host stops the session with 120s still on the clock.
     postJson("/api/sessions/" + sessionId + "/end", organiser, Map.of(), 200);
 
     JsonNode results =
@@ -383,10 +341,6 @@ class SessionLifecycleGuardsIntegrationTest extends BaseIntegrationTest {
     assertThat(results.path("questions").get(1).path("totalAnswers").asLong()).isEqualTo(1);
   }
 
-  /**
-   * Verifies that host-sync on a finished session reports it as ENDED and stops advertising a live
-   * question or in-progress leaderboard.
-   */
   @Test
   void hostSyncOnAnEndedSessionReportsNoLiveQuestionOrLeaderboard() throws Exception {
     Auth organiser = organiser();

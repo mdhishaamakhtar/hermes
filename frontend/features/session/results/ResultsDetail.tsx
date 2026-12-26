@@ -10,10 +10,6 @@ import type {
 } from "../session-types";
 import { commonWrongAnswer, hardestQuestion } from "./results-model";
 
-/**
- * What stood out, in two cards built the same way: what it was, the
- * question it was on, and the share of the room behind it.
- */
 export function Insights({ results }: { results: SessionResults }) {
   const hardest = hardestQuestion(results);
   const wrong = commonWrongAnswer(results);
@@ -81,10 +77,6 @@ function InsightCard({
   );
 }
 
-/**
- * Every player, question by question: a mark per answer, so a teacher can
- * see at a glance who struggled where. The export carries the detail.
- */
 export function PlayersTable({ results }: { results: SessionResults }) {
   const asked = results.questions.filter((question) => question.asked);
   if (results.players.length === 0) return null;
@@ -165,7 +157,6 @@ export function PlayersTable({ results }: { results: SessionResults }) {
   );
 }
 
-/** One answer as a mark: right, part right, wrong, a vote, or none. */
 function AnswerMark({
   question,
   answer,

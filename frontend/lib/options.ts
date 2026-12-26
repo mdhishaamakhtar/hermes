@@ -1,7 +1,6 @@
 /**
- * Answer-option identity. Each option position owns a letter and one of the
- * four option colours from globals.css; a fifth option wraps back to blue
- * but keeps its own letter, so the letter is always the source of truth.
+ * A fifth option reuses the first colour but keeps its own letter, so the
+ * letter is the source of truth.
  */
 
 const OPTION_COLORS = [

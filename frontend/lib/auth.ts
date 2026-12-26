@@ -1,7 +1,7 @@
 /**
- * The organiser's JWT lives in localStorage for the API client and in a
- * same-name cookie that only proxy.ts reads, to gate protected routes before
- * they render. Both are written and cleared together, here and nowhere else.
+ * The JWT lives in localStorage for the API client and in a same-name cookie
+ * that only proxy.ts reads. Written and cleared together, here and nowhere
+ * else.
  */
 
 export const AUTH_COOKIE = "hermes_token";
@@ -34,9 +34,8 @@ export function clearStoredAuthToken() {
 const HERE = "http://same.site";
 
 /**
- * Where to send an organiser after sign-in. Only same-site paths are honoured,
- * read the way a browser reads them ("//evil.example" and "/\\evil.example"
- * both leave the site), so the login page is never an open redirect.
+ * Read the way a browser reads it: "//evil.example" and "/\evil.example" both
+ * leave the site.
  */
 export function safeReturnPath(next: string | null | undefined): string {
   if (!next?.startsWith("/") || !URL.canParse(next, HERE)) return "/dashboard";

@@ -9,18 +9,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 
-/**
- * Integration tests for timer expiry behavior.
- *
- * <p>This suite verifies the Quartz-driven timeout path and the stale-job guard that prevents an
- * old timer firing from affecting the next question.
- */
 class TimerExpiryIntegrationTest extends BaseIntegrationTest {
 
-  /**
-   * Verifies that when the timer expires naturally, the session freezes answers, grades the
-   * question, and transitions into review without a host-driven end-timer call.
-   */
   @Test
   void expiredQuestionTimerFreezesAnswersGradesAndMovesToReviewing() throws Exception {
     Auth organiser = organiser();
@@ -56,7 +46,6 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
             List.of(correctOptionId)),
         200);
 
-    // The host never calls /end-timer — the Quartz timeout job must do the transition
     JsonNode reviewing = awaitQuestionLifecycle(sessionId, organiser, "REVIEWING");
     JsonNode stats = reviewing.path("questionStatsById").path(String.valueOf(questionId));
     assertThat(stats.path("totalAnswered").asLong()).isEqualTo(1);
@@ -81,10 +70,6 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
         .isEqualTo("Question is not currently accepting answers");
   }
 
-  /**
-   * Verifies that a stale timeout from a previous question cannot interfere with the next timed
-   * question after the host has already advanced the session.
-   */
   @Test
   void timerEndedEarlyDoesNotFireIntoTheNextTimedQuestion() throws Exception {
     Auth organiser = organiser();
@@ -100,12 +85,11 @@ class TimerExpiryIntegrationTest extends BaseIntegrationTest {
 
     postJson("/api/sessions/" + sessionId + "/start", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
-    // End question one early and move on before its 2s Quartz trigger would have fired
     postJson("/api/sessions/" + sessionId + "/end-timer", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/next", organiser, Map.of(), 200);
     postJson("/api/sessions/" + sessionId + "/start-timer", organiser, Map.of(), 200);
 
-    // Wait past question one's original expiry; a stale firing would freeze question two
+    // Past question one's original expiry: a stale firing would freeze question two.
     Thread.sleep(3500);
 
     JsonNode sync =

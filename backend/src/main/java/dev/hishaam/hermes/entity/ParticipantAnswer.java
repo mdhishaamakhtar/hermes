@@ -57,27 +57,22 @@ public class ParticipantAnswer {
   private OffsetDateTime answeredAt;
 
   /**
-   * Computed by the grading engine after the question is frozen. Always present — an answer starts
-   * at 0 and grading overwrites it — so readers never need to null-check it. Use {@link #gradedAt}
-   * to tell an ungraded answer from one correctly scored zero.
+   * Starts at 0, never null. Use {@link #gradedAt} to tell an ungraded answer from one scored zero.
    */
   @Column(name = "score", nullable = false)
   @Builder.Default
   private int score = 0;
 
   /**
-   * When the grading engine last scored this answer, or null if it never has. Needed because {@code
-   * score} defaults to 0, which makes an ungraded answer indistinguishable from one correctly
-   * scored zero. Ending a session whose Redis lifecycle state was evicted relies on this to tell
-   * whether the in-progress question still needs grading.
+   * Null if never graded. Ending a session whose Redis state was evicted relies on this to tell
+   * whether the question in progress still needs grading.
    */
   @Column(name = "graded_at")
   private OffsetDateTime gradedAt;
 
   /**
-   * How long after the timer started this answer was given, clamped to the time limit. Stamped at
-   * grading; summed per participant, it breaks score ties on the leaderboard in favour of whoever
-   * answered faster. Null when the answer was never graded against a running timer.
+   * Clamped to the time limit and stamped at grading; breaks score ties. Null when the answer was
+   * never graded against a running timer.
    */
   @Column(name = "answer_time_ms")
   private Long answerTimeMs;

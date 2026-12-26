@@ -1,8 +1,3 @@
-/**
- * A player's view of a live session, as a reducer: the authority on what a
- * player currently sees. REST rejoin snapshots and STOMP messages arrive as
- * actions; answer syncing lives in the hook.
- */
 import type { DisplayMode, QuestionType, SessionStatus } from "@/lib/types";
 import { byOrderIndex } from "@/lib/options";
 import {
@@ -33,17 +28,14 @@ import type {
 
 export interface PlayQuestion {
   id: number;
-  /** Position in the quiz, as the host's screen shows it. */
   number: number;
   text: string;
   questionType: QuestionType;
-  /** No right answer: the player votes and nobody scores. */
   poll: boolean;
   options: OptionInfo[];
   selected: number[];
   lockedIn: boolean;
   stats: QuestionStats;
-  /** What the server graded this player's answer, once it is reviewed. */
   earned: number | null;
 }
 
@@ -51,9 +43,7 @@ export type SyncStatus = "idle" | "saving" | "retrying" | "error";
 
 export interface PlayState {
   hydrated: boolean;
-  /** The server does not know this player in this session any more. */
   missing: boolean;
-  /** The host took this player out of the session. */
   removed: boolean;
   status: SessionStatus;
   lifecycle: QuestionLifecycle;
@@ -73,7 +63,6 @@ export interface PlayState {
   countdown: Countdown;
   leaderboard: LeaderboardEntry[];
   scoring: ScoringRules;
-  /** What the big screen is showing. */
   scene: StageScene;
   sync: { status: SyncStatus; message: string };
 }
@@ -100,7 +89,6 @@ export type PlayAction =
       questionId: number;
       correctOptionIds: number[];
       optionPoints: Record<number, number>;
-      /** Every answering player's score on this question, by participant. */
       scores: Record<number, number>;
       correction: boolean;
     }
@@ -184,7 +172,6 @@ function fromRejoin(
   };
 }
 
-/** The snapshot's questions, with the player's unconfirmed picks kept. */
 function withKept(
   snapshot: PlayQuestion[],
   picks: PlayState["picks"],
@@ -217,7 +204,7 @@ function rememberPicks(
   };
 }
 
-/** Whether these are the questions already on screen, so not news. */
+/** A repeat of the question already up is a replay, not news. */
 function onScreen(state: PlayState, questionIds: number[]) {
   return (
     state.questions.length === questionIds.length &&
@@ -383,7 +370,7 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
         ...state,
         lifecycle: "FROZEN",
         countdown: stopCountdown(state.countdown),
-        // A frozen question takes no more answers: lock it in as it stands.
+        // A frozen question takes no more answers.
         questions: state.questions.map((question) =>
           action.questionId === null || question.id === action.questionId
             ? { ...question, lockedIn: true }
@@ -468,7 +455,6 @@ export function playReducer(state: PlayState, action: PlayAction): PlayState {
   }
 }
 
-/** The player changed a pick or a lock on a question on screen. */
 function withPick(
   state: PlayState,
   questionId: number,

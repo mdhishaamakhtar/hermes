@@ -4,10 +4,7 @@ import dev.hishaam.hermes.util.SessionRedisKeys;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Repository;
 
-/**
- * Rejoin-token lookups in Redis. Pure cache — the Postgres fallback for expired tokens lives in
- * ParticipantService.
- */
+/** A pure cache: the Postgres fallback lives in ParticipantService. */
 @Repository
 public class ParticipantRejoinTokenRedisRepository {
 
@@ -32,7 +29,6 @@ public class ParticipantRejoinTokenRedisRepository {
     redis.delete(SessionRedisKeys.participantTokenKey(rejoinToken));
   }
 
-  /** Returns the cached session/participant pair, or {@code null} if absent or malformed. */
   public TokenEntry find(String rejoinToken) {
     String raw = redis.opsForValue().get(SessionRedisKeys.participantTokenKey(rejoinToken));
     if (raw == null) {

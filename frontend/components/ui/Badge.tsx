@@ -10,11 +10,6 @@ const TONES: Record<BadgeTone, string> = {
   danger: "border-danger/40 bg-danger/10 text-danger",
 };
 
-/**
- * A compact status chip. `dot` adds a square status light, steady like the
- * tally: a state is shown, not flashed. Waiting signals pulse with
- * `.live-dot` instead, where they appear.
- */
 export function Badge({
   tone = "neutral",
   dot = false,

@@ -24,7 +24,6 @@ public record QuizSnapshot(
     List<PassageSnapshot> passages,
     @JsonInclude(JsonInclude.Include.NON_NULL) Boolean speedScoring) {
 
-  /** Whether faster right answers score more. */
   @JsonIgnore
   public boolean scoresSpeed() {
     return Boolean.TRUE.equals(speedScoring);
@@ -42,13 +41,11 @@ public record QuizSnapshot(
       OffsetDateTime correctedAt,
       @JsonInclude(JsonInclude.Include.NON_NULL) Boolean poll) {
 
-    /** A poll has no right answer and scores nothing. */
     @JsonIgnore
     public boolean votesOnly() {
       return Boolean.TRUE.equals(poll);
     }
 
-    /** The answer key: every option that scores. */
     @JsonIgnore
     public List<Long> correctOptionIds() {
       return options.stream().filter(o -> o.pointValue() > 0).map(OptionSnapshot::id).toList();
@@ -72,7 +69,6 @@ public record QuizSnapshot(
       Integer timeLimitSeconds,
       List<Long> subQuestionIds) {}
 
-  /** Whether any option takes points away, which players should be told before they play. */
   public boolean hasPenalties() {
     return questions.stream().flatMap(q -> q.options().stream()).anyMatch(o -> o.pointValue() < 0);
   }
@@ -86,10 +82,8 @@ public record QuizSnapshot(
   }
 
   /**
-   * Looks up a question that the caller already knows belongs to this snapshot — because the id
-   * came out of the snapshot, or out of live session state derived from it. Absence means the
-   * snapshot and the session state have diverged, which is corruption rather than a routine miss,
-   * so it fails loudly here instead of being null-checked into a silent skip at every call site.
+   * For ids already known to belong to this snapshot. Absence means it has diverged from the
+   * session state, so it fails loudly.
    */
   public QuestionSnapshot requireQuestion(Long questionId) {
     QuestionSnapshot question = findQuestion(questionId);
@@ -99,7 +93,6 @@ public record QuizSnapshot(
     return question;
   }
 
-  /** Passage equivalent of {@link #requireQuestion}, with the same contract. */
   public PassageSnapshot requirePassage(Long passageId) {
     PassageSnapshot passage = findPassage(passageId);
     if (passage == null) {
@@ -108,7 +101,6 @@ public record QuizSnapshot(
     return passage;
   }
 
-  /** Resolves every sub-question of a passage, in presentation order. */
   public List<QuestionSnapshot> subQuestionsOf(PassageSnapshot passage) {
     return passage.subQuestionIds().stream()
         .map(this::requireQuestion)
@@ -117,10 +109,8 @@ public record QuizSnapshot(
   }
 
   /**
-   * Position of a question in the global presentation order. Standalone questions and passages
-   * share a single quiz-level orderIndex space (uniqueness across both is enforced at edit time);
-   * passage sub-questions slot in as fractional offsets after their passage's index, which assumes
-   * a passage never has 1000+ sub-questions.
+   * Standalone questions and passages share one orderIndex space; sub-questions slot in as
+   * fractional offsets after their passage, which assumes fewer than 1000 of them.
    */
   public double globalSortKey(QuestionSnapshot q) {
     if (q.passageId() != null) {
@@ -145,15 +135,11 @@ public record QuizSnapshot(
         .orElse(null);
   }
 
-  /**
-   * Whether a question had its answers opened, given how far into the running order the session
-   * got. A null count comes from a session recorded before this was tracked: every question counts.
-   */
+  /** A null count comes from a session recorded before this was tracked: every question counts. */
   public boolean wasAsked(Long questionId, Integer openedQuestionCount) {
     return openedQuestionCount == null || questionPosition(questionId) <= openedQuestionCount;
   }
 
-  /** Returns the 1-based position of the question among all questions sorted by orderIndex. */
   public int questionPosition(Long questionId) {
     List<Long> sortedIds =
         questions.stream()
@@ -164,10 +150,7 @@ public record QuizSnapshot(
     return idx == -1 ? -1 : idx + 1;
   }
 
-  /**
-   * Returns a new QuizSnapshot with the point values of the specified question's options replaced
-   * by the provided map. Options not present in the map keep their original point values.
-   */
+  /** Options not present in the map keep their original point values. */
   public QuizSnapshot withCorrectedScoring(
       Long questionId, Map<Long, Integer> newPointValues, OffsetDateTime correctedAt) {
     List<QuestionSnapshot> updatedQuestions =

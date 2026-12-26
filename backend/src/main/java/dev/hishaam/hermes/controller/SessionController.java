@@ -15,13 +15,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * REST controller for session lifecycle, participant join/rejoin, answer submission, and results.
- * Organizer-facing endpoints require a JWT — {@code SecurityConfig} lists the few public paths and
- * authenticates everything else — and resolve the caller's ID from the injected {@link
- * dev.hishaam.hermes.security.AuthenticatedUser} principal. Participant endpoints are
- * unauthenticated and identify participants by rejoin token.
- */
 @RestController
 @RequestMapping("/api/sessions")
 public class SessionController {

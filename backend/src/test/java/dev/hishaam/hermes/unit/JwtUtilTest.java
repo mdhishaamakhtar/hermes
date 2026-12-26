@@ -12,13 +12,6 @@ import java.util.Date;
 import javax.crypto.SecretKey;
 import org.junit.jupiter.api.Test;
 
-/**
- * Unit tests for JWT token generation and validation.
- *
- * <p>This class covers the pure token behavior exposed by {@link JwtUtil}: signing, extracting the
- * subject, and rejecting malformed or expired tokens. It stays at the utility boundary and does not
- * depend on Spring MVC, persistence, or HTTP controllers.
- */
 class JwtUtilTest {
 
   private static final String SECRET =
@@ -26,10 +19,6 @@ class JwtUtilTest {
 
   private final JwtUtil jwtUtil = new JwtUtil(SECRET, 60_000L);
 
-  /**
-   * Verifies that a freshly generated token validates successfully and preserves the organizer
-   * email as its JWT subject.
-   */
   @Test
   void generatesValidTokenThatRoundTripsTheEmailSubject() {
     String token = jwtUtil.generateToken("organizer@example.com");
@@ -38,16 +27,12 @@ class JwtUtilTest {
     assertThat(jwtUtil.extractEmail(token)).isEqualTo("organizer@example.com");
   }
 
-  /** Verifies that malformed input is rejected by both validation and subject extraction. */
   @Test
   void rejectsMalformedTokens() {
     assertThat(jwtUtil.isValid("not-a-jwt")).isFalse();
     assertThatThrownBy(() -> jwtUtil.extractEmail("not-a-jwt")).isInstanceOf(JwtException.class);
   }
 
-  /**
-   * Verifies that expired tokens are rejected even when they are signed with the correct secret.
-   */
   @Test
   void rejectsExpiredTokens() {
     SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));

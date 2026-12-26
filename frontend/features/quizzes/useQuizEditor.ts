@@ -19,10 +19,9 @@ import {
 import { quizApi } from "./quiz-api";
 
 /**
- * The quiz editor's data: the quiz, its sessions, and every save. Each save
- * waits for the server, then patches the cached quiz with what it returned,
- * so the screen always shows what the server holds. A failed save throws for
- * the form that asked, which keeps the draft and says why.
+ * Each save waits for the server, then patches the cached quiz with what it
+ * returned. A failed save throws for the form that asked, which keeps the
+ * draft.
  */
 export function useQuizEditor(quizId: string) {
   const quizQuery = useSWR<Quiz>(`/api/quizzes/${quizId}`);
@@ -35,8 +34,7 @@ export function useQuizEditor(quizId: string) {
   const quiz = quizQuery.data;
   const sessions = sessionsQuery.data ?? [];
 
-  // The quiz list shows question counts, so it is refreshed behind every
-  // save and is current when the organiser goes back to it.
+  // The quiz list shows question counts, so refresh it behind every save.
   const refreshList = () => void mutateKey("/api/quizzes");
 
   const patch = async (change: (quiz: Quiz) => Quiz) => {
@@ -51,7 +49,6 @@ export function useQuizEditor(quizId: string) {
     return quiz;
   };
 
-  // A whole-quiz answer from the server, which renumbers positions.
   const replace = async (next: Quiz) => {
     await quizQuery.mutate(next, { revalidate: false });
     refreshList();
@@ -62,10 +59,8 @@ export function useQuizEditor(quizId: string) {
     error: quizQuery.error,
     retry: () => void quizQuery.mutate(),
     sessions,
-    /** A session still in the lobby or live. The quiz is read-only meanwhile. */
     runningSession: sessions.find((session) => session.status !== "ENDED"),
 
-    /** Saves a quiz-wide setting, showing it at once and undoing it if refused. */
     async setSettings(
       change: Partial<Pick<Quiz, "displayMode" | "speedScoring">>,
     ) {
@@ -153,12 +148,10 @@ export function useQuizEditor(quizId: string) {
       await patch((q) => withQuestion(q, created));
     },
 
-    /** Copies a question into the slot right after it. */
     async duplicateQuestion(questionId: number) {
       await replace(await quizApi.duplicateQuestion(questionId));
     },
 
-    /** Saves a new running order, top to bottom. */
     async reorder(blocks: QuizBlock[]) {
       await replace(
         await quizApi.reorder(
@@ -172,14 +165,12 @@ export function useQuizEditor(quizId: string) {
       );
     },
 
-    /** Opens a lobby and returns its session id. */
     async launch() {
       const session = await sessionsApi.create(Number(quizId));
       storeJoinCode(session.id, session.joinCode);
       return session.id;
     },
 
-    /** Deletes the session outright: its players and answers go with it. */
     async discardSession(sessionId: number) {
       await sessionsApi.abandon(sessionId);
       await sessionsQuery.mutate(

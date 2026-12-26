@@ -1,17 +1,7 @@
 /**
- * The live-session contract: REST snapshots and STOMP messages exactly as the
- * backend sends them (dto/session/*, dto/ws/WsPayloads.java). Edit these in
- * step with the server, never to suit a view.
- *
- * Topics:
- *   session.{id}.question   lifecycle events; also PARTICIPANT_JOINED,
- *                           ANSWER_UPDATE and ANSWER_REVEAL fanned out for
- *                           players, who cannot subscribe to analytics
- *   session.{id}.analytics  organiser only: counts, leaderboard, final board
- *   /user/queue/answers     a player's own answer acknowledgements
- *
- * JSON object keys always arrive as strings; session-state.ts converts the
- * id-keyed maps to numbers on the way in.
+ * REST snapshots and STOMP messages exactly as the backend sends them
+ * (dto/session/*, dto/ws/WsPayloads.java). Edit in step with the server, never
+ * to suit a view.
  */
 import type {
   DisplayMode,
@@ -22,10 +12,8 @@ import type {
 
 export type QuestionLifecycle = "DISPLAYED" | "TIMED" | "FROZEN" | "REVIEWING";
 
-/** What the big screen shows while the quiz runs. */
 export type StageScene = "QUESTION" | "STANDINGS";
 
-/** A player in the room, as the host's screens list them. */
 export interface PlayerInfo {
   participantId: number;
   displayName: string;
@@ -48,11 +36,8 @@ export interface QuestionStats {
   reviewed: boolean;
 }
 
-/** How a session scores, stated before anyone plays. */
 export interface ScoringRules {
-  /** Some options take points away. */
   penalties: boolean;
-  /** A faster right answer earns more. */
   speedScoring: boolean;
 }
 
@@ -62,8 +47,6 @@ export interface LeaderboardEntry {
   displayName: string;
   score: number;
 }
-
-/* ── REST: organiser ──────────────────────────────────────────────────────── */
 
 export interface HostSyncQuestion {
   id: number;
@@ -107,11 +90,8 @@ export interface LobbySnapshot {
   participantCount: number;
   joinCode: string;
   quizTitle: string;
-  /** Everyone in the room, in the order they arrived. */
   players: PlayerInfo[];
 }
-
-/* ── REST: player ─────────────────────────────────────────────────────────── */
 
 export interface RejoinQuestion {
   id: number;
@@ -156,7 +136,6 @@ export interface RejoinResponse {
   questionStatsById: Record<string, QuestionStats>;
   leaderboard: LeaderboardEntry[];
   timeLeftSeconds: number | null;
-  /** This player's graded score on each reviewed question on screen. */
   myScores: Record<string, number>;
   scoring: ScoringRules;
   scene: StageScene;
@@ -167,8 +146,6 @@ export interface JoinResponse {
   rejoinToken: string;
   sessionId: number;
 }
-
-/* ── REST: results ────────────────────────────────────────────────────────── */
 
 export interface ResultOption extends OptionInfo {
   isCorrect: boolean;
@@ -201,7 +178,6 @@ export interface SessionResults {
   questionsAsked: number;
   leaderboard: LeaderboardEntry[];
   questions: QuestionResult[];
-  /** Every player in standings order, with each answer they gave. */
   players: PlayerResult[];
 }
 
@@ -223,7 +199,6 @@ export interface PlayerResult {
   answers: PlayerAnswer[];
 }
 
-/** An event's rounds added up, matching players across rounds by name. */
 export interface EventStandings {
   eventId: number;
   rounds: Array<{
@@ -270,8 +245,6 @@ export interface MyResults {
   quizTitle: string;
 }
 
-/* ── STOMP ────────────────────────────────────────────────────────────────── */
-
 /** Carries no time limit: that arrives with TIMER_START. */
 export interface QuestionDisplayedMsg {
   event: "QUESTION_DISPLAYED";
@@ -286,7 +259,6 @@ export interface QuestionDisplayedMsg {
   poll: boolean;
 }
 
-/** An ENTIRE_PASSAGE block: every sub-question shown and timed together. */
 export interface PassageDisplayedMsg {
   event: "PASSAGE_DISPLAYED";
   passageId: number;
@@ -322,10 +294,7 @@ export interface PassageFrozenMsg {
   subQuestionIds: number[];
 }
 
-/**
- * Grading landed, or the organiser corrected it afterwards. `scores` is what
- * each player who answered earned, by participant id.
- */
+/** `scores` is what each player who answered earned, by participant id. */
 export interface QuestionReviewedMsg {
   event: "QUESTION_REVIEWED" | "SCORING_CORRECTED";
   questionId: number;
@@ -334,7 +303,6 @@ export interface QuestionReviewedMsg {
   scores?: Record<string, number>;
 }
 
-/** The full standings, ranked, sent to players after each review. */
 export interface ParticipantLeaderboardMsg {
   event: "PARTICIPANT_LEADERBOARD";
   leaderboard: LeaderboardEntry[];
@@ -348,7 +316,6 @@ export interface ParticipantJoinedMsg {
   displayName: string;
 }
 
-/** The host removed a player; that player's screen knows it by the id. */
 export interface ParticipantLeftMsg {
   event: "PARTICIPANT_LEFT";
   count: number;

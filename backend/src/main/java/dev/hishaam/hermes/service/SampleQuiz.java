@@ -9,11 +9,6 @@ import dev.hishaam.hermes.entity.enums.DisplayMode;
 import dev.hishaam.hermes.entity.enums.PassageTimerMode;
 import dev.hishaam.hermes.entity.enums.QuestionType;
 
-/**
- * The quiz a new organiser can start from: seven questions that between them show off one answer
- * and several, a reading passage, a wrong answer that costs points, and a poll. Built fresh each
- * time, so it can be edited like any other quiz.
- */
 final class SampleQuiz {
 
   private static final int TIMER = 20;

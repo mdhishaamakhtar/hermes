@@ -3,11 +3,6 @@
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { StatusScreen } from "@/components/ui/StatusScreen";
 
-/**
- * The fallback for an uncaught render error, shared by every error boundary.
- * `digest` matches the server log entry, so it is worth showing to anyone
- * who reports the problem.
- */
 export function CrashScreen({
   digest,
   onRetry,

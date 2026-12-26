@@ -17,11 +17,6 @@ function urgency(left: number, running: boolean) {
   return "text-foreground";
 }
 
-/**
- * The question clock. Digits tick each second; in the last five they take
- * the tally's red and punch in on every tick, the one place the stage raises
- * its voice.
- */
 export function CountdownClock({
   countdown,
   lifecycle,
@@ -61,9 +56,8 @@ export function CountdownClock({
 }
 
 /**
- * The draining bar. It runs as a CSS animation on the compositor, restarted
- * only when the clock itself (re)starts, so it stays smooth however busy the
- * page gets. With reduced motion it steps once a second instead.
+ * A CSS animation on the compositor, restarted only when the clock itself is,
+ * so it stays smooth however busy the page gets.
  */
 export function CountdownBar({
   countdown,

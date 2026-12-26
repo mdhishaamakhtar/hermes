@@ -4,9 +4,8 @@ import { useCallback, useSyncExternalStore } from "react";
 import { secondsLeft, type Countdown } from "./session-state";
 
 /**
- * Whole seconds left on a clock, re-read from its deadline as each second
- * turns. Call it in the component that shows the number: only that component
- * then renders every second, not the screen around it.
+ * Call it in the component that shows the number: only that one then renders
+ * every second.
  */
 export function useSecondsLeft(countdown: Countdown): number {
   const { endsAt } = countdown;

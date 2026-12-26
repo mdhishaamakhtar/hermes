@@ -1,11 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 
-/**
- * A whole screen given over to one state: a 404, a crash, a session that no
- * longer exists. The stage goes dark; one status light and a plain sentence
- * say what happened, and the actions say where to go next.
- */
 export function StatusScreen({
   code,
   status,
@@ -15,9 +10,7 @@ export function StatusScreen({
   actions,
   children,
 }: {
-  /** A short machine code, drawn large and dim: "404", "500". */
   code?: string;
-  /** The status light's label: "Off air", "Signal lost". */
   status?: string;
   statusTone?: BadgeTone;
   title: string;
