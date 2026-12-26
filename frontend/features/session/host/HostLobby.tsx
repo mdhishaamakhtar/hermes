@@ -2,7 +2,6 @@
 
 import { RollingNumber } from "@/components/ui/AnimatedNumber";
 import { Button } from "@/components/ui/Button";
-import { Icon } from "@/components/ui/Icon";
 import { countNoun } from "@/lib/format";
 import { copy, JoinCodeDisplay, useJoinUrl } from "../components/JoinCode";
 import { JoinQr } from "../components/JoinQr";
@@ -10,13 +9,8 @@ import { ScoringRules } from "../components/ScoringRules";
 import { SessionTopBar } from "../components/SessionChrome";
 import { useClicker } from "./useClicker";
 import type { HostSession } from "./useHostSession";
-import {
-  Dock,
-  openScreen,
-  PlayerList,
-  ScreenButton,
-  screenUrl,
-} from "./HostParts";
+import { BigScreenCard } from "./BigScreenCard";
+import { Dock, PlayerList, ScreenButton } from "./HostParts";
 
 export function HostLobby({ session }: { session: HostSession }) {
   const {
@@ -51,52 +45,11 @@ export function HostLobby({ session }: { session: HostSession }) {
               {session.title || "Lobby"}
             </h1>
             <p className="mt-3 max-w-[38rem] text-lg text-muted">
-              Players are joining. Put the big screen on the projector, then
-              start when the room is ready.
+              Players are joining. Start when the room is ready.
             </p>
           </header>
 
-          <section
-            aria-labelledby="screen-heading"
-            className="flex flex-col gap-5 border border-border bg-surface p-5 sm:flex-row sm:items-center sm:p-6"
-          >
-            <span
-              aria-hidden
-              className="grid size-12 shrink-0 place-items-center border border-primary/60 bg-primary/10 text-accent"
-            >
-              <Icon name="screen" size={22} />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 id="screen-heading" className="font-semibold text-foreground">
-                The big screen
-              </h2>
-              <p className="mt-1 text-sm text-muted">
-                It shows the join code now and each question once you start. You
-                run the show from here, from your phone, or with a clicker on
-                either.
-              </p>
-            </div>
-            <div className="flex shrink-0 flex-wrap gap-2">
-              <Button
-                variant="primary"
-                trailingIcon="external"
-                onClick={() => openScreen(sessionId)}
-              >
-                Open it
-              </Button>
-              <Button
-                icon="link"
-                onClick={() =>
-                  void copy(
-                    `${window.location.origin}${screenUrl(sessionId)}`,
-                    "Big screen link copied",
-                  )
-                }
-              >
-                Copy link
-              </Button>
-            </div>
-          </section>
+          <BigScreenCard sessionId={sessionId} />
 
           <section
             aria-labelledby="join-heading"

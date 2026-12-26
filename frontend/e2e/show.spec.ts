@@ -137,3 +137,31 @@ test("a player the host removes is told so", async ({
     phone.getByRole("heading", { name: /took you out/ }),
   ).toBeVisible();
 });
+
+test("a host on a phone is never dropped into the projector view", async ({
+  browser,
+  organiser,
+}) => {
+  const quiz = await createQuiz(organiser, "Phone host");
+  const session = await organiser.api<{ id: number; joinCode: string }>(
+    "POST",
+    "/api/sessions",
+    { quizId: quiz.id },
+  );
+  const phone = await newPhone(browser);
+  await signIn(phone, organiser);
+  await phone.goto(`/session/${session.id}/host`);
+  await expect(
+    phone.getByRole("button", { name: "Send link to a computer" }),
+  ).toBeVisible();
+  await expect(phone.getByRole("button", { name: /big screen/i })).toHaveCount(
+    0,
+  );
+
+  // Even the link itself, opened here, leads back to the controls.
+  await phone.goto(`/session/${session.id}/screen`);
+  await phone.getByRole("link", { name: "Host controls" }).click();
+  await expect(
+    phone.getByRole("button", { name: "Start the quiz" }),
+  ).toBeVisible();
+});

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/Dialog";
+import { useIsPhone } from "@/lib/client";
 import type { PlayerInfo } from "../session-types";
 
 export function screenUrl(sessionId: string) {
@@ -14,7 +15,9 @@ export function openScreen(sessionId: string) {
   window.open(screenUrl(sessionId), `hermes-screen-${sessionId}`);
 }
 
+/** Never on a phone, where the big screen would only take the controls away. */
 export function ScreenButton({ sessionId }: { sessionId: string }) {
+  if (useIsPhone()) return null;
   return (
     <Button
       size="sm"
@@ -22,7 +25,7 @@ export function ScreenButton({ sessionId }: { sessionId: string }) {
       onClick={() => openScreen(sessionId)}
       title="Open the big screen in a new window"
     >
-      <span className="max-sm:sr-only">Big screen</span>
+      Big screen
     </Button>
   );
 }
